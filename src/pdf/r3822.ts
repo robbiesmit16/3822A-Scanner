@@ -18,6 +18,7 @@ import {
   cadetSigns3822H,
   healthFormCount,
   includesHealth,
+  schoolName,
 } from '../r3822/model';
 import { Template, TemplateWriter, appendTemplate } from './template';
 
@@ -202,7 +203,7 @@ export function fill3822A(w: TemplateWriter, d: R3822Data, sig: Signature | unde
   // Section 4
   w.yesNo('Medical_Allergies_Diet_Yes', 'Medical_Allergies_Diet_No', d.hasMedical);
   // Section 6
-  w.text('School', d.additional.school);
+  w.text('School', schoolName(d));
   w.text('Where did you hear about the unit', d.additional.heard);
   w.text('Reason for joining', d.additional.reason);
   // Section 8 – signed by the person with parental responsibility

@@ -90,3 +90,15 @@ describe('who signs', () => {
   it('health only, under 16: parent', () => expect(ids('health', '2013-01-01')).toEqual(['parent']));
   it('health only, 16+: cadet', () => expect(ids('health', '2010-01-01')).toEqual(['cadet']));
 });
+
+describe('schoolName', () => {
+  it('uses the full name of a listed school, or the typed name for "other"', async () => {
+    const { schoolName } = await import('../src/r3822/model');
+    const d = sample3822();
+    expect(schoolName(d)).toBe('Example High School');
+    d.additional.schoolChoice = 'qe2';
+    expect(schoolName(d)).toBe('Queen Elizabeth II High School');
+    d.additional.schoolChoice = 'home';
+    expect(schoolName(d)).toBe('Home schooled');
+  });
+});

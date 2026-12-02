@@ -36,7 +36,7 @@ export function sample3822(opts: { mode?: 'joining' | 'health'; conditions?: num
   for (const k of Object.keys(d.consents) as (keyof typeof d.consents)[]) d.consents[k] = 'yes';
   d.consents.fly4 = 'no';
   d.hasMedical = 'yes';
-  d.additional = { school: 'Example High School', heard: 'A friend who is a cadet told us about the squadron open evening.', reason: 'Interested in flying and wants to try gliding and shooting.' };
+  d.additional = { schoolChoice: 'other', school: 'Example High School', heard: 'A friend who is a cadet told us about the squadron open evening.', reason: 'Interested in flying and wants to try gliding and shooting.' };
   const h = d.health;
   h.conditions.asthma = true;
   h.conditions.learning = true;

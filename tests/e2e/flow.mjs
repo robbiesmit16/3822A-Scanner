@@ -206,7 +206,7 @@ try {
   await page.check('[data-path="health.diet.vegetarian"]');
   await next();
 
-  await fill('additional.school', 'Example High School');
+  await check('additional.schoolChoice', 'qe2');
   await check('consents.contactShare', 'yes');
   await next();
 

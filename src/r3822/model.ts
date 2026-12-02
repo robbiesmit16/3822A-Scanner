@@ -82,7 +82,8 @@ export interface R3822Data {
   extra: Contact & { include: YesNo };
   consents: Record<ConsentKey, YesNo>;
   hasMedical: YesNo;
-  additional: { school: string; heard: string; reason: string };
+  /** schoolChoice is one of SCHOOLS, or 'other' with the name typed in school. */
+  additional: { schoolChoice: string; school: string; heard: string; reason: string };
   health: Health;
 }
 
@@ -242,6 +243,25 @@ export const DIETS: { key: string; label: string; field: string }[] = [
   { key: 'other', label: 'Other', field: 'Section4Other' },
 ];
 
+/** Isle of Man secondary schools (five state schools and King William's College), plus home schooling. */
+export const SCHOOLS: { value: string; label: string }[] = [
+  { value: 'ballakermeen', label: 'Ballakermeen High School' },
+  { value: 'castle-rushen', label: 'Castle Rushen High School' },
+  { value: 'qe2', label: 'Queen Elizabeth II High School' },
+  { value: 'ramsey', label: 'Ramsey Grammar School' },
+  { value: 'st-ninians', label: 'St Ninian’s High School' },
+  { value: 'kwc', label: 'King William’s College' },
+  { value: 'home', label: 'Home schooled' },
+  { value: 'other', label: 'Other school' },
+];
+
+/** The school name as it goes on the form. */
+export function schoolName(d: R3822Data): string {
+  const a = d.additional;
+  if (a.schoolChoice === 'other' || !a.schoolChoice) return a.school;
+  return SCHOOLS.find((s) => s.value === a.schoolChoice)?.label ?? a.school;
+}
+
 /** The 3822H has room for two conditions; further conditions go on additional 3822H forms. */
 export const CONDITIONS_PER_3822H = 2;
 
@@ -284,7 +304,7 @@ export function emptyR3822(mode: R3822Data['mode']): R3822Data {
     extra: { ...emptyContact(), include: '' },
     consents: Object.fromEntries(Object.keys(CONSENTS).map((k) => [k, ''])) as Record<ConsentKey, YesNo>,
     hasMedical: mode === 'health' ? 'yes' : '',
-    additional: { school: '', heard: '', reason: '' },
+    additional: { schoolChoice: '', school: '', heard: '', reason: '' },
     health: {
       conditions: Object.fromEntries(H_CONDITIONS.map((c) => [c.key, false])),
       ehc: '',

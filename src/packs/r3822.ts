@@ -19,6 +19,8 @@ import {
   emptyR3822,
   healthFormCount,
   includesHealth,
+  SCHOOLS,
+  schoolName,
 } from '../r3822/model';
 import { EMAIL, phone } from '../steps';
 import { Field, esc } from '../ui/fields';
@@ -177,7 +179,15 @@ const medicalFields: F[] = [
 ];
 
 const additionalFields: F[] = [
-  { path: 'additional.school', label: 'School', maxlength: 60 },
+  { path: 'additional.schoolChoice', label: 'School', type: 'radio', options: SCHOOLS },
+  {
+    path: 'additional.school',
+    label: 'Name of school',
+    required: true,
+    maxlength: 60,
+    autocapitalize: 'words',
+    show: (d) => d.additional.schoolChoice === 'other',
+  },
   { path: 'additional.heard', label: 'Where did you hear about the unit?', maxlength: 80 },
   { path: 'additional.reason', label: 'Reason for joining', type: 'textarea', maxlength: 200, rows: 3 },
   consent('contactShare'),
@@ -544,11 +554,11 @@ function steps(): StepDef<D>[] {
       fields: () => additionalFields,
       render: ({ fields }) => `
         <h1 tabindex="-1">Additional information</h1>
-        ${fields(additionalFields.slice(0, 3))}
+        ${fields(additionalFields.slice(0, 4))}
         <h2>Communication preferences</h2>
         <p>Your email address and telephone number will be used by RAF Air Cadets permanent staff and Cadet Forces Adult Volunteers
         as the primary method to communicate with you about your child.</p>
-        ${fields(additionalFields.slice(3))}
+        ${fields(additionalFields.slice(4))}
         ${DATA_PROTECTION}`,
     },
   ];
@@ -623,7 +633,7 @@ function summary(d: D, change: (id: string) => string): string {
   }
   if (joining(d)) {
     out.push(`<h2>Additional information ${change('additional')}</h2><dl class="summary">
-      ${row('School', d.additional.school)}${row('Where you heard about the unit', d.additional.heard)}${row('Reason for joining', d.additional.reason)}
+      ${row('School', schoolName(d))}${row('Where you heard about the unit', d.additional.heard)}${row('Reason for joining', d.additional.reason)}
       ${row('Share contact details through Cadet Forces MIS', yn(d.consents.contactShare))}</dl>`);
   }
   out.push(`<p class="hint">The PDF will contain: ${esc(describe(d))}.</p>`);
