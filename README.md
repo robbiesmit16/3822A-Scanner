@@ -1,8 +1,14 @@
-# 440 (1st Manx) Sqn – digital TG Form 21 / TG Form 23
+# 440 (1st Manx) Sqn – digital cadet forms
 
-A website where parents (or cadets aged 18+) fill in and sign **TG Form 21** (Activity Consent – Cadet) and, if the cadet has any medical conditions, a **TG Form 23** (Health Declaration) for each one. The result is a single PDF, which they email to **440@rafac.mod.gov.uk**.
+A website where parents (and cadets, where the form says they sign) fill in and sign RAFAC forms on their phone. The result is a single PDF, which they email to **440@rafac.mod.gov.uk**.
 
-TG Forms 21 and 23 replaced the old RAF Forms 3822A and 3822H.
+| Link | Forms | Used for |
+|---|---|---|
+| `?form=3822a` | **RAFAC Form 3822A** Consent Certificate, plus **RAFAC Form 3822H** Health Declaration if the parent answers yes to Section 4 | Joining the squadron |
+| `?form=3822h` | **RAFAC Form 3822H** only | New or changed medical condition, allergy or diet |
+| `?form=tg21` (or a staff activity link) | **TG Form 21** Activity Consent, plus a **TG Form 23** Health Declaration for each condition | A specific activity |
+
+With nothing in the link, the site asks which form is needed.
 
 ## How personal data is handled
 
@@ -17,11 +23,23 @@ The core rule: **no personal information is stored or processed anywhere except 
 
 ## Using it
 
-**Staff** open `link.html` (for example `https://<your-site>/link.html`), enter the activity, location and dates, and send the generated link to parents. The link contains only those activity details, which are then pre-filled and locked.
+**Staff** open `link.html` (for example `https://<your-site>/link.html`), choose the form and, for activity consent, enter the activity, location and dates. Send the generated link to parents. The link contains only the form type and activity details (no personal data); activity details are pre-filled and locked.
 
-**Parents** open the link and work through these steps: activity, cadet details, next of kin, doctor, free school meals, health (one TG Form 23 per condition), declaration and signature, check answers, and send. Without a staff link, parents type the activity details in themselves.
+**TG 21/23 steps:** activity, cadet details, next of kin, doctor, free school meals, health (one TG Form 23 per condition), declaration and signature, check answers, send.
 
-The app works out who signs from the date of birth and today's date: a parent or guardian if the cadet is under 18, the cadet if 18 or over. It only asks for a DBS / Disclosure Scotland / AccessNI number if the cadet will be 18 by the last day of the activity. If the parent changes any answer after signing, the signature is cleared and they must sign again.
+**3822A/H steps:** cadet details (1a), external agency and youth organisations (1b, 1d), cadet contact details (1c), next of kin (2a), optional additional contact (2b), consents (Section 3, with the form's full wording available under each heading), medical and consent to treatment (Sections 4–5), then if there are medical matters the 3822H (conditions, EHC plan, details of each condition, allergies, diet), additional information and communication preferences (Sections 6, 8), declaration and signature, check answers, send. The health-only link asks just the cadet's name and date of birth, then the 3822H questions. The 3822H has room for two conditions, so a third or later condition goes on an extra copy automatically.
+
+**Who signs** is worked out from the date of birth and today's date:
+
+| Form | Signed by |
+|---|---|
+| TG Form 21 / 23 | Parent or guardian if the cadet is under 18; the cadet if 18 or over |
+| RAFAC Form 3822A | Always the parent or guardian with parental responsibility |
+| RAFAC Form 3822H | Parent or guardian if the cadet is under 16; the cadet if 16 or over |
+
+So a 16 or 17-year-old joining with a health declaration needs two signatures: the parent signs the 3822A, the cadet signs the 3822H. The signature page asks for both, one after the other on the same device.
+
+TG Form 21 only asks for a DBS / Disclosure Scotland / AccessNI number if the cadet will be 18 by the last day of the activity. If anyone changes an answer after signing, all signatures are cleared and must be done again.
 
 ## The official forms
 
@@ -29,19 +47,27 @@ The app works out who signs from the date of birth and today's date: a parent or
 |---|---|---|
 | TG Form 21 v6.0 | `public/forms/TG_Form_021.pdf` | The official PDF is filled in. Its fields are only named `Text1`–`Text48`, so their meaning was worked out from their position: see `TG21_FIELDS` in `src/pdf/tg21.ts`. Signatures and the DBS number have no field, so they are placed at fixed positions (`TG21_AREAS`). |
 | TG Form 23 v7.0 | `forms/source/TG_Form_023.docx` | HQ only publishes this as a Word document, so `src/pdf/tg23.ts` redraws it, reproducing the official wording and layout. |
+| RAFAC Form 3822A v13.0 | `forms/source/RAFAC_Form_3822A.pdf` | The official fillable PDF. Its fields have meaningful names (mapped in `src/r3822/model.ts` and `src/pdf/r3822.ts`). |
+| RAFAC Form 3822H v6.0 | `forms/source/RAFAC_Form_3822H.pdf` | As above. |
 
-Both files are the exact versions published on Bader (links in `forms/manifest.json`).
+All are the exact versions published on Bader (hashes in `forms/manifest.json`).
+
+The official 3822 PDFs are 4.3 MB and 1.1 MB, mostly embedded fonts used only by their form fields. At build time `scripts/prepare-forms.ts` reads every field's position, removes the fields, and writes a small flat copy (`public/forms/*.prepared.pdf`, about 400 KB and 300 KB) plus the positions (`*.fields.json`). In every case the output PDF is flat: values are drawn onto the page, so nothing can be edited afterwards.
+
+Some quirks of the official 3822 forms that the mapping handles: the cadet's postcode box is named `Country_2`; the 3822H "sought advice" boxes for condition 1 and 2 share the same names; some names contain double spaces or misspellings (`Diabeties`, `Gluton Free`); and "Other (please specify)" for gender has no box, so the text is placed beside it.
 
 ### Weekly change check
 
-`.github/workflows/check-forms.yml` runs every Monday. It downloads both forms from Bader and compares them with the copies here. If a form has changed, or a link no longer returns the file, it opens a GitHub issue explaining what to do, with the new file attached to the workflow run. Run it on demand from the **Actions** tab.
+`.github/workflows/check-forms.yml` runs every Monday. It downloads each form that has a link in `forms/manifest.json` from Bader and compares them with the copies here. If a form has changed, or a link no longer returns the file, it opens a GitHub issue explaining what to do, with the new file attached to the workflow run. Run it on demand from the **Actions** tab.
 
 When a form changes:
 
 1. Replace the file and update its `sha256` and `version` in `forms/manifest.json`.
-2. **Form 21:** check `TG21_FIELDS` / `TG21_AREAS` still match. **Form 23:** update `TEXT` / `TG23_VERSION` in `tg23.ts`.
-3. Run `npm run sample` and `npm run sample -- sample-adult.pdf --adult --long`, then open the PDFs and check every value sits in the right box.
+2. **Form 21:** check `TG21_FIELDS` / `TG21_AREAS` still match. **Form 23:** update `TEXT` / `TG23_VERSION` in `tg23.ts`. **3822A/H:** `npm test` fails if any field name the mapping uses has gone; fix the names in `src/r3822/model.ts` / `src/pdf/r3822.ts`, and update the declaration wording in `src/packs/r3822.ts` if it changed.
+3. Run `npm run sample` and `npm run sample -- sample-adult.pdf --adult --long` (TG forms), or `npm run sample:3822`, `npm run sample:3822 -- --conditions=3` and `npm run sample:3822 -- --health --age16` (3822s). Open the PDFs and check every value sits in the right box.
 4. Run `npm test`.
+
+The 3822A/H have no Bader link in the manifest yet (Bader's download links sit behind a sign-in), so they aren't checked automatically. Add the `url` when known.
 
 ## Development
 
@@ -50,7 +76,8 @@ npm install
 npm run dev        # local dev server
 npm test           # unit + PDF tests
 npm run build      # production build into dist/
-npm run sample     # write sample.pdf from dummy data
+npm run sample     # write sample.pdf (TG 21/23) from dummy data
+npm run sample:3822  # write a sample 3822A/H PDF
 ```
 
 End-to-end test (needs Playwright with Chromium):
@@ -65,13 +92,16 @@ BASE_URL=http://localhost:4173/ node tests/e2e/flow.mjs
 ```
 index.html, link.html     parent form and staff link builder
 src/config.ts             squadron name, unit, wing, inbox
-src/model.ts              data types, age/date rules, validation helpers
-src/steps.ts              the questions on each step
-src/main.ts               step flow, review, PDF generation, sending
+src/main.ts               picks the form set from the link, or shows the chooser
+src/app/engine.ts         step flow, validation, signatures, review, PDF creation, sending
+src/packs/                the questions and wording for each form set (tg21.ts, r3822.ts)
+src/model.ts, src/steps.ts       TG 21/23 data, age rules and questions
+src/r3822/model.ts        3822A/H data, option lists and field names
 src/ui/                   field rendering, signature pad
-src/pdf/                  TG Form 21 filling, TG Form 23 drawing, combining
-forms/                    manifest of official forms + TG Form 23 source
+src/pdf/                  TG 21 filling, TG 23 drawing, 3822A/H filling (template.ts is the generic filler)
+forms/                    manifest of official forms + source files
 scripts/check-forms.mjs   Bader change check
+scripts/prepare-forms.ts  build-time preparation of the 3822 templates
 ```
 
 ## Deployment
@@ -82,4 +112,4 @@ GitHub Pages on a **private** repository needs a paid GitHub plan. Nothing in th
 
 ## Licences
 
-Liberation Sans fonts: SIL Open Font License 1.1 (`public/fonts/LICENSE.txt`). TG Forms 21 and 23 are © Crown copyright / RAFAC, reproduced unchanged from Bader.
+Liberation Sans fonts: SIL Open Font License 1.1 (`public/fonts/LICENSE.txt`). TG Forms 21 and 23 and RAFAC Forms 3822A and 3822H are © Crown copyright / RAFAC, reproduced unchanged from Bader.

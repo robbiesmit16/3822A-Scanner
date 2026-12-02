@@ -21,12 +21,20 @@
     <main class="wrap">
       <h1>Make a link for parents</h1>
       <p>
-        Enter the activity details once, then send the link to parents (for example in the joining instructions or the
-        squadron WhatsApp). The activity details will be filled in and locked for them.
+        Choose the form and, for activity consent, enter the activity details once. Then send the link to parents (for example
+        in the joining instructions or the squadron WhatsApp). Activity details will be filled in and locked for them.
       </p>
-      <p class="hint">The link contains only these activity details — no personal data.</p>
+      <p class="hint">The link contains only the form type and activity details — no personal data.</p>
       <form id="link-form" novalidate>
-        <div class="grid">
+        <fieldset class="field">
+          <legend>Which form?</legend>
+          <div class="radios">
+            <label class="radio"><input type="radio" name="form" value="tg21" checked /> <span>Activity consent (TG Form 21 / 23)</span></label>
+            <label class="radio"><input type="radio" name="form" value="3822a" /> <span>Joining forms (RAFAC Form 3822A / 3822H)</span></label>
+            <label class="radio"><input type="radio" name="form" value="3822h" /> <span>Health declaration only (RAFAC Form 3822H)</span></label>
+          </div>
+        </fieldset>
+        <div class="grid" id="activity-fields">
           <div class="field">
             <label for="activity">Activity</label>
             <input type="text" id="activity" maxlength="60" required autocomplete="off" />

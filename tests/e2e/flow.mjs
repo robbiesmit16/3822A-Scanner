@@ -30,10 +30,30 @@ const shot = async (name) => page.screenshot({ path: `${OUT}/${name}.png`, fullP
 const fill = async (path, value) => page.fill(`[data-path="${path}"]`, value);
 const next = async () => page.click('button[type=submit]');
 const heading = async () => (await page.textContent('h1')).trim();
+const check = async (path, value) => page.check(`input[data-path="${path}"][value="${value}"]`);
+
+async function sign(who, forename, surname) {
+  await page.check(`[data-path="sig.${who}.agreed"]`);
+  await fill(`sig.${who}.forename`, forename);
+  await fill(`sig.${who}.surname`, surname);
+  const canvas = page.locator(`#signature-canvas-${who}`);
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + 20, box.y + box.height * 0.6);
+  await page.mouse.down();
+  for (let i = 1; i <= 30; i++) await page.mouse.move(box.x + 20 + i * 8, box.y + box.height * (0.6 + 0.2 * Math.sin(i / 3)));
+  await page.mouse.up();
+}
 
 let pdfPath;
 let mailto;
+let pdf3822;
 try {
+  // The chooser shows when there's nothing in the link.
+  await page.goto(BASE);
+  if ((await page.locator('a.choice').count()) !== 3) problems.push('chooser should offer three forms');
+  await shot('00-chooser');
+
   const q = new URLSearchParams({ activity: 'Annual Camp 2027', location: 'RAF Valley', from: '2027-07-10', to: '2027-07-17' });
   await page.goto(`${BASE}?${q}`);
   await shot('01-start');
@@ -83,14 +103,7 @@ try {
   await next();
 
   // Sign
-  await page.check('[data-path="agreed"]');
-  await fill('signatureName', 'Jo Testington');
-  await page.locator('#signature-canvas').scrollIntoViewIfNeeded();
-  const box = await page.locator('#signature-canvas').boundingBox();
-  await page.mouse.move(box.x + 20, box.y + box.height * 0.6);
-  await page.mouse.down();
-  for (let i = 1; i <= 30; i++) await page.mouse.move(box.x + 20 + i * 8, box.y + box.height * (0.6 + 0.2 * Math.sin(i / 3)));
-  await page.mouse.up();
+  await sign('parent', 'Jo', 'Testington');
   await shot('07-sign');
   await next();
 
@@ -122,6 +135,92 @@ try {
   problems.push(`step failed: ${err.message.split('\n')[0]}`);
 }
 
-console.log(JSON.stringify({ pdf: pdfPath, mailto, problems, external }, null, 2));
+// ---------------------------------------------------------------------------
+// 3822A + 3822H joining journey: cadet aged 16, so parent and cadet both sign.
+// ---------------------------------------------------------------------------
+try {
+  await page.goto(`${BASE}?form=3822a`);
+  if ((await heading()) !== 'Joining the RAF Air Cadets') problems.push(`3822: unexpected start ${await heading()}`);
+  await next();
+  const dob = new Date();
+  dob.setFullYear(dob.getFullYear() - 16, dob.getMonth(), dob.getDate() - 30);
+  await fill('cadet.fullName', 'Sam Alex Testington');
+  await fill('cadet.dob', dob.toISOString().slice(0, 10));
+  await check('cadet.gender', 'other');
+  await fill('cadet.genderOther', 'Non-binary');
+  await check('cadet.pronoun', 'they');
+  await check('cadet.ethnicity', 'white_british');
+  await next();
+
+  await check('cadet.externalAgency', 'no');
+  await page.check('[data-path="cadet.youth.sas"]');
+  await next();
+
+  await fill('cadet.address.property', '1');
+  await fill('cadet.address.street', 'Example Street');
+  await fill('cadet.address.town', 'Douglas');
+  await fill('cadet.address.postcode', 'im1 1aa');
+  await fill('cadet.mobile', '07624 000000');
+  await fill('cadet.email1', 'cadet@example.com');
+  await next();
+
+  await check('nok.hasPR', 'yes');
+  await fill('nok.title', 'Mrs');
+  await fill('nok.fullName', 'Jo Testington');
+  await fill('nok.relationship', 'Mother');
+  await fill('nok.mobile', '07624 111111');
+  await next();
+
+  await check('extra.include', 'no');
+  await next();
+
+  for (const k of ['photo', 'fly1', 'fly2', 'fly3', 'fly4', 'lfmt', 'phys', 'lowerRisk', 'medInform', 'transport']) await check(`consents.${k}`, 'yes');
+  await shot('3822-consents');
+  await next();
+
+  await check('hasMedical', 'yes');
+  await check('consents.medicalTreatment', 'yes');
+  await next();
+
+  if ((await heading()) !== 'Medical conditions') problems.push(`3822: expected conditions, got ${await heading()}`);
+  await page.check('[data-path="health.conditions.asthma"]');
+  await check('health.ehc', 'no');
+  await fill('health.details.0.name', 'Asthma');
+  await check('health.details.0.severity', 'mild');
+  await check('health.details.0.soughtAdvice', 'yes');
+  await fill('health.details.0.routine', 'Not affected.');
+  await fill('health.details.0.strenuous', 'May need inhaler.');
+  await fill('health.details.0.control', 'Yes, with inhaler.');
+  await fill('health.details.0.medName', 'Salbutamol inhaler');
+  await next();
+
+  await page.check('[data-path="health.allergies.nut.has"]');
+  await check('health.allergies.nut.auto', 'yes');
+  await check('health.allergies.nut.severity', 'severe');
+  await page.check('[data-path="health.diet.vegetarian"]');
+  await next();
+
+  await fill('additional.school', 'Example High School');
+  await check('consents.contactShare', 'yes');
+  await next();
+
+  if ((await page.locator('canvas[data-signer]').count()) !== 2) problems.push('3822: a 16-year-old joining with a 3822H needs two signatures');
+  await sign('parent', 'Jo', 'Testington');
+  await sign('cadet', 'Sam', 'Testington');
+  await shot('3822-sign');
+  await next();
+  await page.waitForSelector('h1:text-is("Check your answers")', { timeout: 10000 });
+  await shot('3822-review');
+  await next();
+  await page.waitForSelector('text=Your PDF is ready', { timeout: 15000 });
+  const [d3822] = await Promise.all([page.waitForEvent('download'), page.click('[data-action=download]')]);
+  pdf3822 = `${OUT}/${d3822.suggestedFilename()}`;
+  await d3822.saveAs(pdf3822);
+} catch (err) {
+  await shot('failure-3822').catch(() => {});
+  problems.push(`3822 step failed: ${err.message.split('\n')[0]}`);
+}
+
+console.log(JSON.stringify({ pdf: pdfPath, pdf3822, mailto, problems, external }, null, 2));
 await browser.close();
 if (problems.length || external.length) process.exit(1);

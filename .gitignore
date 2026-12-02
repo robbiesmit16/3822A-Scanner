@@ -5,3 +5,5 @@ forms-download/
 forms-report.md
 sample*.pdf
 *.log
+public/forms/*.prepared.pdf
+public/forms/*.fields.json

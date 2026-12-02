@@ -39,6 +39,10 @@ const looksLike = {
 
 const problems = [];
 for (const form of manifest.forms) {
+  if (!form.url) {
+    console.log(`${form.name}: skipped (no download link in the manifest yet)`);
+    continue;
+  }
   let result;
   try {
     result = await download(form.url);

@@ -57,8 +57,10 @@ export interface Condition {
 export interface Signature {
   /** PNG bytes of the drawn signature. */
   png: Uint8Array;
-  /** Printed name in block letters. */
+  /** Printed full name. */
   name: string;
+  forename?: string;
+  surname?: string;
   /** ISO date of signature. */
   date: string;
 }

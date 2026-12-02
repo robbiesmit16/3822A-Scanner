@@ -1,5 +1,5 @@
 {
-  "_comment": "Official forms published by HQAC on Bader. The weekly check-forms workflow downloads each URL and compares its SHA-256 with the copy in this repo.",
+  "_comment": "Official forms published by HQAC on Bader. The weekly check-forms workflow downloads each URL and compares its SHA-256 with the copy in this repo. Entries without a url are not checked automatically: add the Bader link when known.",
   "forms": [
     {
       "name": "TG Form 21",
@@ -18,6 +18,24 @@
       "expect": "docx",
       "sha256": "156e0dfd18ace87d6e83c3fb38c121768037dc26ccfa26ee71d2216a3203d36d",
       "onChange": "TG Form 23 is redrawn in src/pdf/tg23.ts. Compare the wording and layout of the new form, update TEXT and TG23_VERSION, replace the file and update the hash."
+    },
+    {
+      "name": "RAFAC Form 3822A",
+      "version": "13.0",
+      "url": null,
+      "path": "forms/source/RAFAC_Form_3822A.pdf",
+      "expect": "pdf",
+      "sha256": "b93599c59dbd88a419858102eef625e17f855c4186403db455de260c57257ef8",
+      "onChange": "Replace the file, update the hash, run `npm test` (checks every field name the mapping uses still exists) and `npm run sample:3822`, then check every value sits in the right box. Field names are mapped in src/r3822/model.ts and src/pdf/r3822.ts."
+    },
+    {
+      "name": "RAFAC Form 3822H",
+      "version": "6.0",
+      "url": null,
+      "path": "forms/source/RAFAC_Form_3822H.pdf",
+      "expect": "pdf",
+      "sha256": "e0429b8b8dbf3da89d9d78a42f13f4f1c2932a65a4c95b756e26e237bde96b8a",
+      "onChange": "Replace the file, update the hash, run `npm test` and `npm run sample:3822 -- --health --age16`, then check every value sits in the right box."
     }
   ]
 }

@@ -2,11 +2,11 @@ import { FormData, MAX_MEDICATIONS, NI_PATTERN, ageOn, dbsRequired, normaliseNi,
 import { Field } from './ui/fields';
 
 const PHONE = /^\+?[\d\s()-]{7,20}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const phone = (v: string) => (PHONE.test(v) ? null : 'Enter a valid phone number, like 07624 123456');
+export const phone = (v: string) => (PHONE.test(v) ? null : 'Enter a valid phone number, like 07624 123456');
 
-export function activityFields(locked: boolean): Field[] {
+export function activityFields(locked: boolean): Field<FormData>[] {
   return [
     { path: 'activity.name', label: 'Activity', required: true, maxlength: 60, readonly: locked },
     { path: 'activity.location', label: 'Location', required: true, maxlength: 50, readonly: locked },
@@ -23,7 +23,7 @@ export function activityFields(locked: boolean): Field[] {
   ];
 }
 
-export const cadetFields: Field[] = [
+export const cadetFields: Field<FormData>[] = [
   {
     path: 'cadet.rank',
     label: 'Rank',
@@ -97,7 +97,7 @@ export const cadetFields: Field[] = [
   },
 ];
 
-export const contactFields: Field[] = [
+export const contactFields: Field<FormData>[] = [
   {
     path: 'contacts.nokName',
     label: 'Next of kin – full name',
@@ -160,7 +160,7 @@ export const contactFields: Field[] = [
   },
 ];
 
-export const doctorFields: Field[] = [
+export const doctorFields: Field<FormData>[] = [
   {
     path: 'medical.nhsNumber',
     label: 'NHS number',
@@ -191,7 +191,7 @@ export const doctorFields: Field[] = [
   },
 ];
 
-export const fsmFields: Field[] = [
+export const fsmFields: Field<FormData>[] = [
   {
     path: 'fsm.niNumber',
     label: 'National Insurance number',
@@ -205,10 +205,10 @@ export const fsmFields: Field[] = [
   },
 ];
 
-export function conditionFields(i: number, d: FormData): Field[] {
+export function conditionFields(i: number, d: FormData): Field<FormData>[] {
   const c = d.conditions[i];
   const base = `conditions.${i}`;
-  const fields: Field[] = [
+  const fields: Field<FormData>[] = [
     {
       path: `${base}.condition`,
       label: 'Condition',

@@ -1,5 +1,3 @@
-import { FormData } from '../model';
-
 export function esc(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
@@ -18,7 +16,8 @@ export function setPath(obj: unknown, path: string, value: unknown): void {
 
 export type FieldType = 'text' | 'email' | 'tel' | 'date' | 'textarea' | 'radio' | 'checkbox';
 
-export interface Field {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface Field<D = any> {
   path: string;
   label: string;
   hint?: string;
@@ -28,7 +27,7 @@ export interface Field {
   rows?: number;
   autocomplete?: string;
   inputmode?: string;
-  options?: { value: string; label: string }[];
+  options?: { value: string; label: string; group?: string }[];
   datalist?: string[];
   width?: 'full' | 'half' | 'third' | 'quarter';
   uppercase?: boolean;
@@ -36,12 +35,12 @@ export interface Field {
   /** UI-only value, not part of the form data. */
   ui?: boolean;
   /** Hide (and skip validation) when this returns false. */
-  show?: (d: FormData) => boolean;
+  show?: (d: D) => boolean;
   /** Return an error message, or null if valid. Only called for non-empty values. */
-  validate?: (value: string, d: FormData) => string | null;
+  validate?: (value: string, d: D) => string | null;
 }
 
-export function visible(f: Field, d: FormData): boolean {
+export function visible<D>(f: Field<D>, d: D): boolean {
   return f.show ? f.show(d) : true;
 }
 
@@ -49,7 +48,7 @@ export function fieldId(path: string): string {
   return `f-${path.replace(/\./g, '-')}`;
 }
 
-export function renderField(f: Field, d: FormData, error?: string): string {
+export function renderField<D>(f: Field<D>, d: D, error?: string): string {
   if (!visible(f, d)) return '';
   const id = fieldId(f.path);
   const value = getPath(d, f.path);
@@ -69,7 +68,8 @@ export function renderField(f: Field, d: FormData, error?: string): string {
   if (type === 'radio') {
     const opts = (f.options ?? [])
       .map(
-        (o, i) => `<label class="radio"><input type="radio" ${i === 0 ? `id="${id}"` : ''} name="${esc(f.path)}" data-path="${esc(
+        (o, i, all) =>
+          `${o.group && o.group !== all[i - 1]?.group ? `<p class="radio-group">${esc(o.group)}</p>` : ''}<label class="radio"><input type="radio" ${i === 0 ? `id="${id}"` : ''} name="${esc(f.path)}" data-path="${esc(
           f.path,
         )}" value="${esc(o.value)}"${value === o.value ? ' checked' : ''}${aria}> <span>${esc(o.label)}</span></label>`,
       )
@@ -103,7 +103,7 @@ export function renderField(f: Field, d: FormData, error?: string): string {
 }
 
 /** Validate a set of fields; returns path → message. */
-export function validateFields(fields: Field[], d: FormData): Map<string, string> {
+export function validateFields<D>(fields: Field<D>[], d: D): Map<string, string> {
   const errors = new Map<string, string>();
   for (const f of fields) {
     if (!visible(f, d) || f.readonly) continue;

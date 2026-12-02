@@ -405,3 +405,59 @@ h3 a {
   white-space: nowrap !important;
   border: 0 !important;
 }
+
+.radio-group {
+  font-weight: 700;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.signer {
+  border-top: 3px solid var(--border);
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+}
+
+.choices {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.choices a.choice {
+  display: block;
+  border: 2px solid var(--blue);
+  border-radius: 6px;
+  padding: 1rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.choices a.choice:hover,
+.choices a.choice:focus {
+  background: var(--blue-light);
+}
+
+.choices .choice strong {
+  display: block;
+  color: var(--blue);
+  font-size: 1.15rem;
+  margin-bottom: 0.25rem;
+}
+
+details.form-text {
+  margin: 0.5rem 0 1rem;
+}
+
+details.form-text summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+
+.consent-group {
+  margin-bottom: 1.5rem;
+}
+
+[hidden] {
+  display: none !important;
+}
