@@ -27,6 +27,7 @@ export function sampleData(opts: { adult?: boolean; long?: boolean } = {}): Form
     altContact: long('Grandad: Chris Example\n07700 900000', 4),
   };
   d.medical = {
+    practice: 'other',
     nhsNumber: '943 476 5919',
     surgery: 'Example Medical Centre',
     doctorName: 'Dr A Example',

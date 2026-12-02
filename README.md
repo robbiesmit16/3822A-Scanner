@@ -56,6 +56,10 @@ The official 3822 PDFs are 4.3 MB and 1.1 MB, mostly embedded fonts used only by
 
 Some quirks of the official 3822 forms that the mapping handles: the cadet's postcode box is named `Country_2`; the 3822H "sought advice" boxes for condition 1 and 2 share the same names; some names contain double spaces or misspellings (`Diabeties`, `Gluton Free`); and "Other (please specify)" for gender has no box, so the text is placed beside it.
 
+### Isle of Man GP practices
+
+On the TG Form 21 doctor step, parents can pick their practice from a list, which fills in the practice name, address and phone number, and suggests that practice's doctors. Parents can still edit everything, or choose "Other". The list is in `src/gp-practices.ts`, copied from the DHSC "GP Practice List" PDF dated 28.10.26 (linked from [gov.im › Doctors](https://www.gov.im/categories/health-and-wellbeing/doctors)). When a new list is published, update that file and `GP_LIST_DATE`. It isn't checked automatically.
+
 ### Weekly change check
 
 `.github/workflows/check-forms.yml` runs every Monday. It downloads each form that has a link in `forms/manifest.json` from Bader and compares them with the copies here. If a form has changed, or a link no longer returns the file, it opens a GitHub issue explaining what to do, with the new file attached to the workflow run. Run it on demand from the **Actions** tab.

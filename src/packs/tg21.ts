@@ -4,6 +4,7 @@ import { FormData, MAX_MEDICATIONS, cadetSignsOwnForm, emptyCondition, emptyForm
 import {
   activityFields,
   cadetFields,
+  choosePractice,
   conditionExtraErrors,
   conditionFields,
   contactExtraErrors,
@@ -94,8 +95,8 @@ export function tg21Pack(): Pack<Tg21, Tg21Assets> {
       {
         id: 'doctor',
         title: 'Doctor',
-        fields: () => doctorFields,
-        render: ({ fields }) => `<h1 tabindex="-1">Cadet’s doctor</h1>${fields(doctorFields)}`,
+        fields: doctorFields,
+        render: ({ data: d, fields }) => `<h1 tabindex="-1">Cadet’s doctor</h1>${fields(doctorFields(d))}`,
       },
       {
         id: 'fsm',
@@ -154,6 +155,7 @@ export function tg21Pack(): Pack<Tg21, Tg21Assets> {
       },
     ],
     onChange(d, path) {
+      if (path === 'medical.practice') return choosePractice(d);
       if (path === 'hasConditions' && d.hasConditions === 'yes' && !d.conditions.length) d.conditions.push(emptyCondition());
     },
     actions: {

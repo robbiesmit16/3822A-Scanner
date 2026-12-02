@@ -54,7 +54,8 @@ export interface Pack<D, A> {
   /** Read URL parameters (e.g. locked activity details). Returns whether details are locked. */
   init?: (d: D, params: URLSearchParams) => boolean;
   /** Called after a field changes, e.g. to add a first repeating item. */
-  onChange?: (d: D, path: string) => void;
+  /** Return true to redraw the step even if the same questions are shown (e.g. it filled in answers). */
+  onChange?: (d: D, path: string) => boolean | void;
   /** Custom button actions (data-action="pack:<name>"), returning an element id to focus. */
   actions?: Record<string, (d: D, index: number) => string | void>;
   signers: (d: D, today: string) => SignerSpec[];
@@ -296,11 +297,11 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
       setPath(data, path, el.type === 'checkbox' ? el.checked : el.value);
       invalidateSignatures();
     }
-    pack.onChange?.(data, path);
-    // Only redraw when the answer changes which questions are shown, or clears an error.
-    // Redrawing on every answer makes the page jump and closes the keyboard on phones.
+    const filled = pack.onChange?.(data, path) === true;
+    // Only redraw when the answer changes which questions are shown, fills in answers, or
+    // clears an error. Redrawing on every answer makes the page jump and closes the keyboard.
     const hadError = errors.delete(path);
-    if (!hadError && sameQuestions()) return;
+    if (!hadError && !filled && sameQuestions()) return;
     // Wait for focus to move (e.g. the parent tapped the next box), then keep it there.
     setTimeout(() => {
       const active = document.activeElement as HTMLElement | null;

@@ -42,3 +42,33 @@ describe('validation', () => {
     expect(NI_PATTERN.test(normaliseNi('AB123456E'))).toBe(false);
   });
 });
+
+describe('GP practice picker', () => {
+  it('fills in the practice details, and clears them again for "Other"', async () => {
+    const { choosePractice } = await import('../src/steps');
+    const { emptyForm } = await import('../src/model');
+    const d = emptyForm();
+    d.medical.practice = 'peel';
+    d.medical.doctorName = 'Dr Someone Else';
+    expect(choosePractice(d)).toBe(true);
+    expect(d.medical).toMatchObject({ surgery: 'Peel Medical Centre', doctorAddress: 'Albany Road\nPeel\nIM5 1HU', doctorPhone: '01624 686968', doctorName: '' });
+    d.medical.doctorName = 'Dr T Anand';
+    d.medical.practice = 'other';
+    choosePractice(d);
+    expect(d.medical).toMatchObject({ surgery: '', doctorAddress: '', doctorPhone: '', doctorName: '' });
+    // Details the parent typed are kept when they pick "Other".
+    d.medical.surgery = 'Example Surgery, Liverpool';
+    expect(choosePractice(d)).toBe(false);
+    expect(d.medical.surgery).toBe('Example Surgery, Liverpool');
+  });
+
+  it('has a valid phone number and fits the form for every practice', async () => {
+    const { GP_PRACTICES } = await import('../src/gp-practices');
+    for (const p of GP_PRACTICES) {
+      expect(p.phone, p.name).toMatch(/^01624 \d{6}$/);
+      expect(p.name.length, p.name).toBeLessThanOrEqual(50);
+      expect(p.address.join('\n').length, p.name).toBeLessThanOrEqual(150);
+      expect(p.doctors.length, p.name).toBeGreaterThan(0);
+    }
+  });
+});

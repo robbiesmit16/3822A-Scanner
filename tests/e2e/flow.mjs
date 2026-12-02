@@ -88,9 +88,11 @@ try {
   await next();
 
   await fill('medical.nhsNumber', '943 476 5919');
-  await fill('medical.surgery', 'Example Medical Centre');
-  await fill('medical.doctorPhone', '01624 111111');
-  await fill('medical.doctorAddress', '2 Surgery Road\nDouglas');
+  // Picking a practice fills in its details.
+  await page.selectOption('[data-path="medical.practice"]', 'peel');
+  await page.waitForFunction(() => document.querySelector('[data-path="medical.surgery"]')?.value === 'Peel Medical Centre');
+  if ((await page.inputValue('[data-path="medical.doctorPhone"]')) !== '01624 686968') problems.push('practice phone not filled in');
+  await fill('medical.doctorName', 'Dr T Anand');
   await next();
 
   await page.check('[data-path="fsm.claim"]');

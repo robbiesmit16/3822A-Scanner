@@ -1,4 +1,5 @@
 import { FormData, MAX_MEDICATIONS, NI_PATTERN, ageOn, dbsRequired, normaliseNi, todayIso, validNhsNumber } from './model';
+import { GP_PRACTICES, practiceTown } from './gp-practices';
 import { Field } from './ui/fields';
 
 const PHONE = /^\+?[\d\s()-]{7,20}$/;
@@ -163,36 +164,57 @@ export const contactFields: Field<FormData>[] = [
   },
 ];
 
-export const doctorFields: Field<FormData>[] = [
-  {
-    path: 'medical.nhsNumber',
-    label: 'NHS number',
-    hint: '10 digits, for example 485 777 3456. Leave blank if you do not know it.',
-    maxlength: 12,
-    inputmode: 'numeric',
-    width: 'half',
-    validate: (v) => (validNhsNumber(v) ? null : 'Check the NHS number — it should be 10 digits, like 485 777 3456'),
-  },
-  { path: 'medical.surgery', label: 'Doctor’s surgery / practice', required: true, maxlength: 50 },
-  { path: 'medical.doctorName', label: 'Doctor’s name', maxlength: 40, width: 'half' },
-  {
-    path: 'medical.doctorPhone',
-    label: 'Doctor’s telephone number',
-    type: 'tel',
-    required: true,
-    maxlength: 20,
-    width: 'half',
-    validate: phone,
-  },
-  {
-    path: 'medical.doctorAddress',
-    label: 'Doctor’s address, including postcode',
-    type: 'textarea',
-    required: true,
-    maxlength: 150,
-    rows: 3,
-  },
-];
+/** The doctor step. Picking an Isle of Man practice fills in its details (see choosePractice). */
+export function doctorFields(d: FormData): Field<FormData>[] {
+  const practice = GP_PRACTICES.find((p) => p.id === d.medical.practice);
+  return [
+    {
+      path: 'medical.practice',
+      label: 'Choose the cadet’s GP practice',
+      hint: 'This fills in the practice’s details for you. Choose “Other” if it isn’t listed, or to type them in yourself.',
+      type: 'select',
+      options: [
+        ...GP_PRACTICES.map((p) => ({ value: p.id, label: `${p.name} (${practiceTown(p)})`, group: 'Isle of Man GP practices' })),
+        { value: 'other', label: 'Other / not on the Isle of Man' },
+      ],
+    },
+    {
+      path: 'medical.nhsNumber',
+      label: 'NHS number',
+      hint: '10 digits, for example 485 777 3456. Leave blank if you do not know it.',
+      maxlength: 12,
+      inputmode: 'numeric',
+      width: 'half',
+      validate: (v) => (validNhsNumber(v) ? null : 'Check the NHS number — it should be 10 digits, like 485 777 3456'),
+    },
+    { path: 'medical.surgery', label: 'Doctor’s surgery / practice', required: true, maxlength: 50 },
+    {
+      path: 'medical.doctorName',
+      label: 'Doctor’s name',
+      hint: practice ? 'Start typing, or pick from the practice’s doctors' : undefined,
+      maxlength: 40,
+      width: 'half',
+      datalist: practice?.doctors,
+    },
+    {
+      path: 'medical.doctorPhone',
+      label: 'Doctor’s telephone number',
+      type: 'tel',
+      required: true,
+      maxlength: 20,
+      width: 'half',
+      validate: phone,
+    },
+    {
+      path: 'medical.doctorAddress',
+      label: 'Doctor’s address, including postcode',
+      type: 'textarea',
+      required: true,
+      maxlength: 150,
+      rows: 3,
+    },
+  ];
+}
 
 export const fsmFields: Field<FormData>[] = [
   {
@@ -292,4 +314,30 @@ export function contactExtraErrors(d: FormData): Map<string, string> {
     errors.set('contacts.mobilePhone', 'Enter at least one phone number');
   }
   return errors;
+}
+
+/**
+ * Fill in the practice's name, address and phone when one is picked from the list. Details the
+ * parent typed themselves are only replaced when a listed practice is chosen.
+ */
+export function choosePractice(d: FormData): boolean {
+  const m = d.medical;
+  const p = GP_PRACTICES.find((x) => x.id === m.practice);
+  if (p) {
+    m.surgery = p.name;
+    m.doctorAddress = p.address.join('\n');
+    m.doctorPhone = p.phone;
+    if (m.doctorName && !p.doctors.includes(m.doctorName)) m.doctorName = '';
+    return true;
+  }
+  // Switching to "Other": clear details that came from the list, keep anything typed.
+  const fromList = GP_PRACTICES.find((x) => x.name === m.surgery);
+  if (fromList) {
+    m.surgery = '';
+    m.doctorAddress = '';
+    m.doctorPhone = '';
+    if (fromList.doctors.includes(m.doctorName)) m.doctorName = '';
+    return true;
+  }
+  return false;
 }

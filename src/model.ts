@@ -31,6 +31,8 @@ export interface Contacts {
 }
 
 export interface Medical {
+  /** Isle of Man practice picked from the list (GP_PRACTICES id), 'other', or '' if not chosen. */
+  practice: string;
   nhsNumber: string;
   surgery: string;
   doctorName: string;
@@ -113,7 +115,7 @@ export function emptyForm(): FormData {
       email: '',
       altContact: '',
     },
-    medical: { nhsNumber: '', surgery: '', doctorName: '', doctorAddress: '', doctorPhone: '' },
+    medical: { practice: '', nhsNumber: '', surgery: '', doctorName: '', doctorAddress: '', doctorPhone: '' },
     fsm: { claim: false, niNumber: '' },
     conditions: [],
     signature: null,
