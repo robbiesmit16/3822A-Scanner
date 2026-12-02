@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>440 Sqn – Make a form link (staff)</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <span class="site-title">440 (1st Manx) Sqn</span>
+        <span class="site-sub">Staff: make a form link</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <h1>Make a link for parents</h1>
+      <p>
+        Enter the activity details once, then send the link to parents (for example in the joining instructions or the
+        squadron WhatsApp). The activity details will be filled in and locked for them.
+      </p>
+      <p class="hint">The link contains only these activity details — no personal data.</p>
+      <form id="link-form" novalidate>
+        <div class="grid">
+          <div class="field">
+            <label for="activity">Activity</label>
+            <input type="text" id="activity" maxlength="60" required autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="location">Location</label>
+            <input type="text" id="location" maxlength="50" required autocomplete="off" />
+          </div>
+          <div class="field field-half">
+            <label for="from">Date from</label>
+            <input type="date" id="from" required />
+          </div>
+          <div class="field field-half">
+            <label for="to">Date to</label>
+            <input type="date" id="to" required />
+          </div>
+        </div>
+        <p class="error-message" id="link-error" hidden></p>
+        <div class="nav"><button type="submit" class="button">Make link</button></div>
+      </form>
+      <div id="link-result" hidden>
+        <h2>Link</h2>
+        <p class="output" id="link-output"></p>
+        <div class="nav">
+          <button type="button" class="button" id="link-copy">Copy link</button>
+          <a class="button button-secondary" id="link-open" target="_blank" rel="noopener">Open it to check</a>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/link.ts"></script>
+  </body>
+</html>

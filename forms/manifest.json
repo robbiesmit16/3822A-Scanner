@@ -1,0 +1,23 @@
+{
+  "_comment": "Official forms published by HQAC on Bader. The weekly check-forms workflow downloads each URL and compares its SHA-256 with the copy in this repo.",
+  "forms": [
+    {
+      "name": "TG Form 21",
+      "version": "6.0",
+      "url": "https://rafac.sharepoint.com/:b:/s/interim/QM/EaNRvVZSxqBHk3j7w_lt8mQBOb1ANrw03l9bxLSIU3qmTQ",
+      "path": "public/forms/TG_Form_021.pdf",
+      "expect": "pdf",
+      "sha256": "ba5ce060255e9721e7e28dd2473e10088b2aadabe437dc23e3669dcb2a611897",
+      "onChange": "Check the field map in src/pdf/tg21.ts (TG21_FIELDS / TG21_AREAS) against the new form, replace the file, update the hash and run `npm run sample`."
+    },
+    {
+      "name": "TG Form 23",
+      "version": "7.0",
+      "url": "https://rafac.sharepoint.com/:w:/s/interim/QM/EVXEjgPn9rtCiLUW9b_dVHoBUkaEOvYgRbkLKswmQ-ksWQ",
+      "path": "forms/source/TG_Form_023.docx",
+      "expect": "docx",
+      "sha256": "156e0dfd18ace87d6e83c3fb38c121768037dc26ccfa26ee71d2216a3203d36d",
+      "onChange": "TG Form 23 is redrawn in src/pdf/tg23.ts. Compare the wording and layout of the new form, update TEXT and TG23_VERSION, replace the file and update the hash."
+    }
+  ]
+}

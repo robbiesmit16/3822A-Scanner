@@ -1,0 +1,44 @@
+name: Check official forms on Bader
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare Bader forms with the copies in this repo
+        id: check
+        run: node scripts/check-forms.mjs
+        continue-on-error: true
+      - name: Keep any new form versions
+        if: steps.check.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-form-versions
+          path: forms-download/
+          if-no-files-found: ignore
+      - name: Open (or update) an issue
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Official TG form changed or link broken on Bader"
+          printf '\n\nWorkflow run: %s\n' "$RUN_URL" >> forms-report.md
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file forms-report.md
+          else
+            gh issue create --title "$title" --body-file forms-report.md
+          fi

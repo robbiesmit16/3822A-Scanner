@@ -1,0 +1,293 @@
+import { FormData, MAX_MEDICATIONS, NI_PATTERN, ageOn, dbsRequired, normaliseNi, todayIso, validNhsNumber } from './model';
+import { Field } from './ui/fields';
+
+const PHONE = /^\+?[\d\s()-]{7,20}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const phone = (v: string) => (PHONE.test(v) ? null : 'Enter a valid phone number, like 07624 123456');
+
+export function activityFields(locked: boolean): Field[] {
+  return [
+    { path: 'activity.name', label: 'Activity', required: true, maxlength: 60, readonly: locked },
+    { path: 'activity.location', label: 'Location', required: true, maxlength: 50, readonly: locked },
+    { path: 'activity.dateFrom', label: 'Date from', type: 'date', required: true, width: 'half', readonly: locked },
+    {
+      path: 'activity.dateTo',
+      label: 'Date to',
+      type: 'date',
+      required: true,
+      width: 'half',
+      readonly: locked,
+      validate: (v, d) => (d.activity.dateFrom && v < d.activity.dateFrom ? 'The end date must be on or after the start date' : null),
+    },
+  ];
+}
+
+export const cadetFields: Field[] = [
+  {
+    path: 'cadet.rank',
+    label: 'Rank',
+    required: true,
+    maxlength: 8,
+    width: 'quarter',
+    datalist: ['Cdt', 'Cpl', 'Sgt', 'FS', 'CWO'],
+  },
+  {
+    path: 'cadet.surname',
+    label: 'Surname',
+    hint: 'Legal name, as on official documents',
+    required: true,
+    maxlength: 40,
+    autocomplete: 'off',
+    width: 'half',
+  },
+  {
+    path: 'cadet.forenames',
+    label: 'Forename(s)',
+    hint: 'Legal names, as on official documents',
+    required: true,
+    maxlength: 50,
+    autocomplete: 'off',
+  },
+  {
+    path: 'cadet.dob',
+    label: 'Date of birth',
+    type: 'date',
+    required: true,
+    width: 'half',
+    validate: (v) => {
+      const age = ageOn(v, todayIso());
+      if (age === null) return 'Enter a valid date of birth';
+      if (age < 10 || age > 21) return 'Check the date of birth — cadets are normally aged 12 to 20';
+      return null;
+    },
+  },
+  {
+    path: 'cadet.gender',
+    label: 'Gender',
+    required: true,
+    maxlength: 12,
+    width: 'half',
+    datalist: ['Female', 'Male'],
+  },
+  { path: 'cadet.nationality', label: 'Nationality', required: true, maxlength: 30, width: 'half' },
+  { path: 'cadet.religion', label: 'Religion', maxlength: 20, width: 'half' },
+  {
+    path: 'cadet.religiousNeeds',
+    label: 'Special religious needs',
+    hint: 'Enter “None” if there are none',
+    required: true,
+    maxlength: 80,
+  },
+  {
+    path: 'cadet.dietary',
+    label: 'Dietary requirements',
+    hint: 'Include allergies and intolerances. Enter “None” if there are none',
+    required: true,
+    maxlength: 120,
+  },
+  {
+    path: 'cadet.dbsNumber',
+    label: 'DBS / Disclosure Scotland / AccessNI clearance number',
+    hint: 'Needed because the cadet will be 18 or over before the last day of the activity',
+    required: true,
+    maxlength: 20,
+    width: 'half',
+    show: (d) => dbsRequired(d.cadet.dob, d.activity.dateTo),
+  },
+];
+
+export const contactFields: Field[] = [
+  {
+    path: 'contacts.nokName',
+    label: 'Next of kin – full name',
+    required: true,
+    maxlength: 40,
+    autocomplete: 'name',
+    width: 'half',
+  },
+  {
+    path: 'contacts.nokRelationship',
+    label: 'Relationship to cadet',
+    required: true,
+    maxlength: 30,
+    width: 'half',
+    datalist: ['Mother', 'Father', 'Guardian', 'Grandparent', 'Carer'],
+  },
+  {
+    path: 'contacts.homeAddress',
+    label: 'Home address, including postcode',
+    type: 'textarea',
+    required: true,
+    maxlength: 180,
+    rows: 4,
+    autocomplete: 'street-address',
+  },
+  {
+    path: 'contacts.homePhone',
+    label: 'Home telephone',
+    type: 'tel',
+    maxlength: 20,
+    autocomplete: 'tel',
+    width: 'half',
+    validate: phone,
+  },
+  {
+    path: 'contacts.mobilePhone',
+    label: 'Mobile telephone',
+    type: 'tel',
+    maxlength: 20,
+    autocomplete: 'tel',
+    width: 'half',
+    validate: phone,
+    hint: 'Give at least one phone number',
+  },
+  {
+    path: 'contacts.email',
+    label: 'Email',
+    type: 'email',
+    required: true,
+    maxlength: 80,
+    autocomplete: 'email',
+    validate: (v) => (EMAIL.test(v) ? null : 'Enter an email address in the correct format, like name@example.com'),
+  },
+  {
+    path: 'contacts.altContact',
+    label: 'Alternative contact details during the activity',
+    hint: 'Only if different from above — for example, if you will be away. Include a name and phone number.',
+    type: 'textarea',
+    maxlength: 160,
+    rows: 3,
+  },
+];
+
+export const doctorFields: Field[] = [
+  {
+    path: 'medical.nhsNumber',
+    label: 'NHS number',
+    hint: '10 digits, for example 485 777 3456. Leave blank if you do not know it.',
+    maxlength: 12,
+    inputmode: 'numeric',
+    width: 'half',
+    validate: (v) => (validNhsNumber(v) ? null : 'Check the NHS number — it should be 10 digits, like 485 777 3456'),
+  },
+  { path: 'medical.surgery', label: 'Doctor’s surgery / practice', required: true, maxlength: 50 },
+  { path: 'medical.doctorName', label: 'Doctor’s name', maxlength: 40, width: 'half' },
+  {
+    path: 'medical.doctorPhone',
+    label: 'Doctor’s telephone number',
+    type: 'tel',
+    required: true,
+    maxlength: 20,
+    width: 'half',
+    validate: phone,
+  },
+  {
+    path: 'medical.doctorAddress',
+    label: 'Doctor’s address, including postcode',
+    type: 'textarea',
+    required: true,
+    maxlength: 150,
+    rows: 3,
+  },
+];
+
+export const fsmFields: Field[] = [
+  {
+    path: 'fsm.niNumber',
+    label: 'National Insurance number',
+    hint: 'Of the parent or guardian claiming, for example QQ 12 34 56 C',
+    required: true,
+    maxlength: 13,
+    width: 'half',
+    uppercase: true,
+    show: (d) => d.fsm.claim,
+    validate: (v) => (NI_PATTERN.test(normaliseNi(v)) ? null : 'Enter a National Insurance number in the correct format, like QQ 12 34 56 C'),
+  },
+];
+
+export function conditionFields(i: number, d: FormData): Field[] {
+  const c = d.conditions[i];
+  const base = `conditions.${i}`;
+  const fields: Field[] = [
+    {
+      path: `${base}.condition`,
+      label: 'Condition',
+      hint: 'For example: asthma, nut allergy, ADHD, previous broken wrist',
+      required: true,
+      maxlength: 100,
+    },
+  ];
+  c.medications.slice(0, MAX_MEDICATIONS).forEach((_, m) => {
+    const mp = `${base}.medications.${m}`;
+    fields.push(
+      { path: `${mp}.name`, label: `Medication ${m + 1} – name`, maxlength: 45, width: 'third' },
+      { path: `${mp}.dosage`, label: 'Dosage & frequency', maxlength: 40, width: 'third' },
+      { path: `${mp}.storage`, label: 'Storage requirements', maxlength: 35, width: 'third' },
+    );
+  });
+  fields.push(
+    {
+      path: `${base}.affectedRoutine`,
+      label: 'How is the cadet affected during normal routine activities?',
+      type: 'textarea',
+      required: true,
+      maxlength: 450,
+      rows: 3,
+    },
+    {
+      path: `${base}.affectedStrenuous`,
+      label: 'How is the cadet affected during strenuous activities?',
+      type: 'textarea',
+      required: true,
+      maxlength: 450,
+      rows: 3,
+    },
+    {
+      path: `${base}.soughtAdvice`,
+      label: 'Have you sought advice from a healthcare professional about the condition in relation to this activity?',
+      type: 'radio',
+      required: true,
+      options: [
+        { value: 'yes', label: 'Yes' },
+        { value: 'no', label: 'No' },
+      ],
+    },
+    {
+      path: `${base}.adviceDetails`,
+      label: 'Details of the advice given',
+      type: 'textarea',
+      required: true,
+      maxlength: 450,
+      rows: 3,
+      show: (dd) => dd.conditions[i]?.soughtAdvice === 'yes',
+    },
+    {
+      path: `${base}.additionalInfo`,
+      label: 'Additional information or comments about managing the condition',
+      type: 'textarea',
+      maxlength: 450,
+      rows: 3,
+    },
+  );
+  return fields;
+}
+
+/** Cross-field checks for a condition that per-field validation cannot express. */
+export function conditionExtraErrors(i: number, d: FormData): Map<string, string> {
+  const errors = new Map<string, string>();
+  d.conditions[i].medications.forEach((m, j) => {
+    if (m.name.trim() && !m.dosage.trim()) errors.set(`conditions.${i}.medications.${j}.dosage`, `Enter the dosage and frequency for ${m.name.trim()}`);
+    if (!m.name.trim() && (m.dosage.trim() || m.storage.trim()))
+      errors.set(`conditions.${i}.medications.${j}.name`, `Enter the name of medication ${j + 1}`);
+  });
+  return errors;
+}
+
+export function contactExtraErrors(d: FormData): Map<string, string> {
+  const errors = new Map<string, string>();
+  if (!d.contacts.homePhone.trim() && !d.contacts.mobilePhone.trim()) {
+    errors.set('contacts.mobilePhone', 'Enter at least one phone number');
+  }
+  return errors;
+}
