@@ -625,6 +625,36 @@ function discardPdf(): void {
   pdfBytes = null;
 }
 
+// ---------------------------------------------------------------------------
+// PDF engine: the code, blank form and fonts are loaded as soon as the page opens
+// and kept in memory, so creating the PDF never depends on the network. This means
+// a site update (which renames the code files) can't break a form that is already
+// open, and a parent who loses signal part-way through can still finish.
+// ---------------------------------------------------------------------------
+
+type Engine = { buildSubmission: typeof import('./pdf/build').buildSubmission; assets: import('./pdf/build').Assets };
+let engine: Promise<Engine> | null = null;
+
+function loadEngine(): Promise<Engine> {
+  if (!engine) {
+    const base = import.meta.env.BASE_URL;
+    engine = Promise.all([
+      import('./pdf/build'),
+      fetchBytes(`${base}forms/TG_Form_021.pdf`),
+      fetchBytes(`${base}fonts/LiberationSans-Regular.ttf`),
+      fetchBytes(`${base}fonts/LiberationSans-Bold.ttf`),
+    ]).then(([mod, tg21Template, fontRegular, fontBold]) => ({
+      buildSubmission: mod.buildSubmission,
+      assets: { tg21Template, fontRegular, fontBold },
+    }));
+    // Let a failed load be retried later (for example once the signal is back).
+    engine.catch(() => {
+      engine = null;
+    });
+  }
+  return engine;
+}
+
 async function generate(): Promise<void> {
   const button = app.querySelector<HTMLButtonElement>('button[type=submit]');
   if (button) {
@@ -632,27 +662,30 @@ async function generate(): Promise<void> {
     button.textContent = 'Creating PDF…';
   }
   try {
-    const base = import.meta.env.BASE_URL;
-    const [{ buildSubmission }, tpl, reg, bold] = await Promise.all([
-      import('./pdf/build'),
-      fetchBytes(`${base}forms/TG_Form_021.pdf`),
-      fetchBytes(`${base}fonts/LiberationSans-Regular.ttf`),
-      fetchBytes(`${base}fonts/LiberationSans-Bold.ttf`),
-    ]);
+    const { buildSubmission, assets } = await loadEngine();
     if (hasConditions !== 'yes') data.conditions = [];
     discardPdf();
-    pdfBytes = await buildSubmission(data, { tg21Template: tpl, fontRegular: reg, fontBold: bold });
+    pdfBytes = await buildSubmission(data, assets);
     pdfUrl = URL.createObjectURL(new Blob([pdfBytes as BlobPart], { type: 'application/pdf' }));
   } catch (err) {
     console.error(err);
-    errors = new Map([['_', 'Sorry, the PDF could not be created. Please try again, or contact the squadron.']]);
+    const detail = err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 160) : String(err).slice(0, 160);
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    errors = new Map([
+      [
+        '_',
+        offline
+          ? 'The PDF could not be created because this device is offline. Your answers are still here — reconnect and press “Create PDF” again.'
+          : `Sorry, the PDF could not be created. Press “Create PDF” to try again. If it keeps happening, tell the squadron this message: ${detail}`,
+      ],
+    ]);
     render(false);
   }
 }
 
 async function fetchBytes(url: string): Promise<ArrayBuffer> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Could not load ${url}`);
+  if (!res.ok) throw new Error(`Could not load ${url.split('/').pop()} (HTTP ${res.status})`);
   return res.arrayBuffer();
 }
 
@@ -711,6 +744,8 @@ function finish(): void {
 
 history.replaceState({ step: 0 }, '', location.pathname + location.search + '#start');
 render(false);
+// Start loading the PDF engine straight away, in the background.
+loadEngine().catch(() => undefined);
 
 // Exposed for debugging in development only.
 if (import.meta.env.DEV) Object.assign(window, { __state: () => ({ data, step, getPath }) });

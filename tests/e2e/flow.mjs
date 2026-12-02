@@ -97,6 +97,9 @@ try {
   await page.waitForSelector('h1:text-is("Check your answers")', { timeout: 10000 }).catch(() => {});
   if ((await heading()) !== 'Check your answers') problems.push(`expected review, got ${await heading()}`);
   await shot('08-review');
+  // Creating the PDF must not need the network: a site update (renamed code files) or lost
+  // signal while the form is open must not stop the parent finishing.
+  await context.setOffline(true);
   await next();
   await page.waitForSelector('text=Your PDF is ready');
   await shot('09-send');
@@ -105,6 +108,15 @@ try {
   pdfPath = `${OUT}/${download.suggestedFilename()}`;
   await download.saveAs(pdfPath);
   mailto = await page.getAttribute('a[href^="mailto:"]', 'href');
+
+  // Going back from the send page and creating the PDF again must still work.
+  await page.goBack();
+  await page.waitForSelector('h1:text-is("Check your answers")');
+  await next();
+  await page.waitForSelector('text=Your PDF is ready', { timeout: 15000 });
+  const [again] = await Promise.all([page.waitForEvent('download'), page.click('[data-action=download]')]);
+  await again.saveAs(`${OUT}/regenerated.pdf`);
+  await context.setOffline(false);
 } catch (err) {
   await shot('failure').catch(() => {});
   problems.push(`step failed: ${err.message.split('\n')[0]}`);
