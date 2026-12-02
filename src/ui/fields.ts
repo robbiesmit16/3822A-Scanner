@@ -14,7 +14,11 @@ export function setPath(obj: unknown, path: string, value: unknown): void {
   target[last] = value;
 }
 
-export type FieldType = 'text' | 'email' | 'tel' | 'date' | 'textarea' | 'radio' | 'checkbox';
+/**
+ * dateparts: separate day / month / year boxes with a number keypad. Easier than a calendar
+ * picker on a phone for dates years in the past, such as a date of birth.
+ */
+export type FieldType = 'text' | 'email' | 'tel' | 'date' | 'dateparts' | 'textarea' | 'radio' | 'checkbox' | 'select';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface Field<D = any> {
@@ -32,6 +36,8 @@ export interface Field<D = any> {
   width?: 'full' | 'half' | 'third' | 'quarter';
   uppercase?: boolean;
   readonly?: boolean;
+  /** Phone keyboard capitalisation, e.g. 'words' for names. */
+  autocapitalize?: 'off' | 'words' | 'sentences' | 'characters';
   /** UI-only value, not part of the form data. */
   ui?: boolean;
   /** Hide (and skip validation) when this returns false. */
@@ -74,7 +80,36 @@ export function renderField<D>(f: Field<D>, d: D, error?: string): string {
         )}" value="${esc(o.value)}"${value === o.value ? ' checked' : ''}${aria}> <span>${esc(o.label)}</span></label>`,
       )
       .join('');
-    return `<fieldset class="${cls}"><legend>${label}</legend>${hint}${err}<div class="radios">${opts}</div></fieldset>`;
+    return `<fieldset class="${cls}"><legend>${label}</legend>${hint}${err}<div class="radios${(f.options ?? []).length <= 2 ? ' radios-inline' : ''}">${opts}</div></fieldset>`;
+  }
+
+  if (type === 'select') {
+    let group: string | undefined;
+    let opts = `<option value="">Select…</option>`;
+    for (const o of f.options ?? []) {
+      if (o.group !== group) {
+        opts += `${group ? '</optgroup>' : ''}${o.group ? `<optgroup label="${esc(o.group)}">` : ''}`;
+        group = o.group;
+      }
+      opts += `<option value="${esc(o.value)}"${value === o.value ? ' selected' : ''}>${esc(o.label)}</option>`;
+    }
+    if (group) opts += '</optgroup>';
+    return `<div class="${cls}"><label for="${id}">${label}</label>${hint}${err}<select ${common}>${opts}</select></div>`;
+  }
+
+  if (type === 'dateparts') {
+    const [y = '', m = '', d = ''] = String(value ?? '').split('-');
+    const part = (p: 'day' | 'month' | 'year', v: string, partLabel: string, size: number) =>
+      `<div class="date-part date-part-${p}"><label for="${p === 'day' ? id : `${id}-${p}`}">${partLabel}</label>
+        <input type="text" id="${p === 'day' ? id : `${id}-${p}`}" data-path="${esc(f.path)}" data-datepart="${p}" inputmode="numeric"
+        pattern="[0-9]*" maxlength="${size}" autocomplete="off" enterkeyhint="next" value="${esc(v.replace(/^0(?=\d)/, ''))}"${aria}></div>`;
+    const dateHint = `<p class="hint" id="${hintId || `${id}-hint`}">${esc(f.hint ?? 'For example, 27 3 2012')}</p>`;
+    return `<fieldset class="${cls}"><legend>${label}</legend>${dateHint}${err}<div class="date-parts">${part('day', d, 'Day', 2)}${part(
+      'month',
+      m,
+      'Month',
+      2,
+    )}${part('year', y, 'Year', 4)}</div></fieldset>`;
   }
 
   if (type === 'checkbox') {
@@ -85,13 +120,15 @@ export function renderField<D>(f: Field<D>, d: D, error?: string): string {
 
   const ml = f.maxlength ? ` maxlength="${f.maxlength}"` : '';
   const ac = ` autocomplete="${esc(f.autocomplete ?? 'off')}"`;
-  const im = f.inputmode ? ` inputmode="${esc(f.inputmode)}"` : '';
+  const im = `${f.inputmode ? ` inputmode="${esc(f.inputmode)}"` : ''}${
+    f.autocapitalize || f.uppercase ? ` autocapitalize="${f.autocapitalize ?? 'characters'}"` : ''
+  }${type === 'textarea' ? '' : ' enterkeyhint="next"'}`;
   const upper = f.uppercase ? ' class="uppercase"' : '';
   const counter = f.maxlength && type === 'textarea' ? `<p class="counter" data-counter-for="${id}"></p>` : '';
 
   let control: string;
   if (type === 'textarea') {
-    control = `<textarea ${common}${ml}${ac} rows="${f.rows ?? 3}">${esc(value)}</textarea>`;
+    control = `<textarea ${common}${ml}${ac}${im} rows="${f.rows ?? 3}">${esc(value)}</textarea>`;
   } else {
     const list = f.datalist ? ` list="${id}-list"` : '';
     const dl = f.datalist ? `<datalist id="${id}-list">${f.datalist.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>` : '';
@@ -115,7 +152,7 @@ export function validateFields<D>(fields: Field<D>[], d: D): Map<string, string>
     }
     if (value === '' || value == null) {
       if (f.required) {
-        errors.set(f.path, f.type === 'radio' ? `Select an answer for “${f.label}”` : `Enter ${lowerFirst(f.label)}`);
+        errors.set(f.path, f.type === 'radio' || f.type === 'select' ? `Select an answer for “${f.label}”` : `Enter ${lowerFirst(f.label)}`);
       }
       continue;
     }

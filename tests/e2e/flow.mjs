@@ -30,6 +30,12 @@ const shot = async (name) => page.screenshot({ path: `${OUT}/${name}.png`, fullP
 const fill = async (path, value) => page.fill(`[data-path="${path}"]`, value);
 const next = async () => page.click('button[type=submit]');
 const heading = async () => (await page.textContent('h1')).trim();
+const fillDate = async (path, iso) => {
+  const [y, m, d] = iso.split('-');
+  // Type like a person would: the cursor moves on by itself once day and month are full.
+  await page.click(`[data-path="${path}"][data-datepart="day"]`);
+  await page.keyboard.type(`${d}${m}${y}`);
+};
 const check = async (path, value) => page.check(`input[data-path="${path}"][value="${value}"]`);
 
 async function sign(who, forename, surname) {
@@ -67,7 +73,7 @@ try {
   await fill('cadet.rank', 'Cpl');
   await fill('cadet.surname', 'Testington');
   await fill('cadet.forenames', 'Sam Alex');
-  await fill('cadet.dob', '2012-05-20');
+  await fillDate('cadet.dob', '2012-05-20');
   await fill('cadet.gender', 'Male');
   await fill('cadet.religiousNeeds', 'None');
   await fill('cadet.dietary', 'No nuts – allergy');
@@ -145,11 +151,11 @@ try {
   const dob = new Date();
   dob.setFullYear(dob.getFullYear() - 16, dob.getMonth(), dob.getDate() - 30);
   await fill('cadet.fullName', 'Sam Alex Testington');
-  await fill('cadet.dob', dob.toISOString().slice(0, 10));
+  await fillDate('cadet.dob', dob.toISOString().slice(0, 10));
   await check('cadet.gender', 'other');
   await fill('cadet.genderOther', 'Non-binary');
   await check('cadet.pronoun', 'they');
-  await check('cadet.ethnicity', 'white_british');
+  await page.selectOption('[data-path="cadet.ethnicity"]', 'white_british');
   await next();
 
   await check('cadet.externalAgency', 'no');

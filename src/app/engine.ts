@@ -144,7 +144,9 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
     const i = Math.max(0, list.findIndex((s) => s.id === stepId));
     const def = list[i];
     const body = def.render({ data, fields, errors, locked });
-    app.innerHTML = `<p class="progress">Step ${i + 1} of ${list.length}</p>${errorSummary(errors)}<form novalidate data-step="${esc(
+    app.innerHTML = `<p class="progress"><span>Step ${i + 1} of ${list.length}</span><progress max="${list.length}" value="${
+      i + 1
+    }" aria-hidden="true"></progress></p>${errorSummary(errors)}<form novalidate data-step="${esc(
       def.id,
     )}">${body}${nav(def)}</form>`;
     if (def.id === SIGN) {
@@ -171,8 +173,8 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
           <div class="declaration">${s.declaration}</div>
           ${fields([
             { path: `sig.${s.id}.agreed`, label: 'I have read and agree to the declaration above', type: 'checkbox', required: true, ui: true },
-            { path: `sig.${s.id}.forename`, label: 'Forename', required: true, maxlength: 30, width: 'half', ui: true, autocomplete: s.id === 'parent' ? 'given-name' : 'off' },
-            { path: `sig.${s.id}.surname`, label: 'Surname', required: true, maxlength: 30, width: 'half', ui: true, autocomplete: s.id === 'parent' ? 'family-name' : 'off' },
+            { path: `sig.${s.id}.forename`, label: 'Forename', required: true, maxlength: 30, width: 'half', ui: true, autocomplete: s.id === 'parent' ? 'given-name' : 'off', autocapitalize: 'words' },
+            { path: `sig.${s.id}.surname`, label: 'Surname', required: true, maxlength: 30, width: 'half', ui: true, autocomplete: s.id === 'parent' ? 'family-name' : 'off', autocapitalize: 'words' },
           ])}
           <div class="field${sigErr ? ' field-error' : ''}" id="f-sig-${s.id}-pad">
             <p class="label">Signature</p>
@@ -265,6 +267,19 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
       return;
     }
     if (el.type === 'radio' || el.type === 'checkbox') return; // handled on change
+    if (el.dataset.datepart) {
+      // Day / month / year boxes are stored together as yyyy-mm-dd (partial while typing).
+      const box = (p: string) => (app.querySelector<HTMLInputElement>(`[data-path="${path}"][data-datepart="${p}"]`)?.value ?? '').trim();
+      const pad = (v: string) => (v.length === 1 ? `0${v}` : v);
+      const [d, m, y] = [box('day'), box('month'), box('year')];
+      setPath(data, path, d || m || y ? `${y}-${pad(m)}-${pad(d)}` : '');
+      // Move on to the next box once this one is full.
+      if (el.value.length >= el.maxLength && el.dataset.datepart !== 'year') {
+        (el.closest('.date-part')?.nextElementSibling?.querySelector('input') as HTMLInputElement | null)?.focus();
+      }
+      invalidateSignatures();
+      return;
+    }
     setPath(data, path, value);
     invalidateSignatures();
     updateCounters();
@@ -274,24 +289,35 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
     const el = e.target as HTMLInputElement;
     const path = el.dataset.path;
     if (!path || el.hasAttribute('data-ui')) return;
-    if (el.type === 'radio' || el.type === 'checkbox') {
+    if (el.type === 'radio' || el.type === 'checkbox' || el.tagName === 'SELECT') {
       setPath(data, path, el.type === 'checkbox' ? el.checked : el.value);
-      pack.onChange?.(data, path);
       invalidateSignatures();
-      errors.delete(path);
-      const id = el.id;
-      render(false);
-      document.getElementById(id)?.focus();
-      return;
     }
-    if (el.type === 'date') {
-      // Visibility of later questions may depend on dates (e.g. DBS number, age-based signer).
-      pack.onChange?.(data, path);
-      const id = el.id;
+    pack.onChange?.(data, path);
+    // Only redraw when the answer changes which questions are shown, or clears an error.
+    // Redrawing on every answer makes the page jump and closes the keyboard on phones.
+    const hadError = errors.delete(path);
+    if (!hadError && sameQuestions()) return;
+    // Wait for focus to move (e.g. the parent tapped the next box), then keep it there.
+    setTimeout(() => {
+      const active = document.activeElement as HTMLElement | null;
+      const id = active && app.contains(active) && active.id ? active.id : el.id;
       render(false);
-      document.getElementById(id)?.focus();
-    }
+      document.getElementById(id)?.focus({ preventScroll: true });
+    }, 0);
   });
+
+  /** True if the current step would show the same questions as are on screen now. */
+  function sameQuestions(): boolean {
+    const def = steps().find((s) => s.id === stepId);
+    if (!def) return true;
+    const html = def.render({ data, fields, errors, locked });
+    const next = [...html.matchAll(/data-path="([^"]+)"/g)].map((m) => m[1]);
+    const now = [...app.querySelectorAll<HTMLElement>('form [data-path]')].map((x) => x.dataset.path!);
+    const pack_ = pack.actions ? [...html.matchAll(/data-action="(pack:[^"]+)"/g)].length : 0;
+    const packNow = app.querySelectorAll('form [data-action^="pack:"]').length;
+    return pack_ === packNow && next.length === now.length && next.every((p, i) => p === now[i]);
+  }
 
   app.addEventListener('click', async (e) => {
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action],[data-goto]');

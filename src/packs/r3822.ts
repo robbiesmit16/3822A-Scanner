@@ -58,10 +58,10 @@ const joining = (d: D) => d.mode === 'joining';
 function addressFields(prefix: string, show?: (d: D) => boolean, who = ''): F[] {
   const p = `${prefix}.address`;
   return [
-    { path: `${p}.property`, label: `${who}Property name or number`, required: true, maxlength: 40, width: 'half', show },
-    { path: `${p}.street`, label: 'Street', required: true, maxlength: 50, width: 'half', show, autocomplete: 'address-line1' },
-    { path: `${p}.area`, label: 'Area', maxlength: 40, width: 'half', show, autocomplete: 'address-line2' },
-    { path: `${p}.town`, label: 'Town', required: true, maxlength: 40, width: 'half', show, autocomplete: 'address-level2' },
+    { path: `${p}.property`, label: `${who}Property name or number`, required: true, maxlength: 40, width: 'half', show, autocapitalize: 'words' },
+    { path: `${p}.street`, label: 'Street', autocapitalize: 'words', required: true, maxlength: 50, width: 'half', show, autocomplete: 'address-line1' },
+    { path: `${p}.area`, label: 'Area', autocapitalize: 'words', maxlength: 40, width: 'half', show, autocomplete: 'address-line2' },
+    { path: `${p}.town`, label: 'Town', autocapitalize: 'words', required: true, maxlength: 40, width: 'half', show, autocomplete: 'address-level2' },
     { path: `${p}.county`, label: 'County', maxlength: 40, width: 'half', show },
     { path: `${p}.postcode`, label: 'Postcode', required: true, maxlength: 10, width: 'quarter', uppercase: true, show, autocomplete: 'postal-code', validate: postcode },
     { path: `${p}.country`, label: 'Country', required: true, maxlength: 30, width: 'quarter', show },
@@ -69,20 +69,22 @@ function addressFields(prefix: string, show?: (d: D) => boolean, who = ''): F[] 
 }
 
 function phoneEmailFields(prefix: string, show?: (d: D) => boolean, emailRequired = true): F[] {
+  // Let the phone fill in the parent's own number and email; the cadet's and others' are typed.
+  const own = prefix === 'nok';
   return [
-    { path: `${prefix}.mobile`, label: 'Mobile phone', type: 'tel', maxlength: 20, width: 'half', validate: phone, show, hint: 'Give at least one phone number' },
+    { path: `${prefix}.mobile`, label: 'Mobile phone', type: 'tel', maxlength: 20, width: 'half', validate: phone, show, hint: 'Give at least one phone number', autocomplete: own ? 'tel' : 'off' },
     { path: `${prefix}.home`, label: 'Home phone', type: 'tel', maxlength: 20, width: 'half', validate: phone, show },
-    { path: `${prefix}.email1`, label: 'Primary email', type: 'email', required: emailRequired, maxlength: 80, width: 'half', validate: email, show },
+    { path: `${prefix}.email1`, label: 'Primary email', type: 'email', required: emailRequired, maxlength: 80, width: 'half', validate: email, show, autocomplete: own ? 'email' : 'off' },
     { path: `${prefix}.email2`, label: 'Secondary email', type: 'email', maxlength: 80, width: 'half', validate: email, show },
   ];
 }
 
 const cadetNameFields: F[] = [
-  { path: 'cadet.fullName', label: 'Cadet’s full legal name', required: true, maxlength: 60, autocomplete: 'off' },
+  { path: 'cadet.fullName', label: 'Cadet’s full legal name', required: true, maxlength: 60, autocomplete: 'off', autocapitalize: 'words' },
   {
     path: 'cadet.dob',
     label: 'Date of birth',
-    type: 'date',
+    type: 'dateparts',
     required: true,
     width: 'half',
     validate: (v) => {
@@ -103,7 +105,7 @@ const cadetDetailFields: F[] = [
   {
     path: 'cadet.ethnicity',
     label: 'Ethnicity',
-    type: 'radio',
+    type: 'select',
     required: true,
     options: ETHNICITIES.map((e) => ({ value: e.value, label: e.label, group: e.group === e.label ? undefined : e.group })),
   },
@@ -135,7 +137,7 @@ const nokFields: F[] = [
     validate: (v) => (v === 'no' ? 'The consent certificate must be completed and signed by someone with parental responsibility' : null),
   },
   { path: 'nok.title', label: 'Title', maxlength: 10, width: 'quarter', datalist: ['Mr', 'Mrs', 'Miss', 'Ms', 'Mx', 'Dr'] },
-  { path: 'nok.fullName', label: 'Full name', required: true, maxlength: 50, width: 'half', autocomplete: 'name' },
+  { path: 'nok.fullName', label: 'Full name', required: true, maxlength: 50, width: 'half', autocomplete: 'name', autocapitalize: 'words' },
   { path: 'nok.relationship', label: 'Relationship to cadet', required: true, maxlength: 30, width: 'quarter', datalist: ['Mother', 'Father', 'Guardian', 'Grandparent', 'Carer'] },
   { path: 'nok.sameAddress', label: 'Same address as the cadet', type: 'checkbox' },
   ...addressFields('nok', nokSeparate),
@@ -147,7 +149,7 @@ const extraSeparate = (d: D) => extraOn(d) && !d.extra.sameAddress;
 const extraFields: F[] = [
   { path: 'extra.include', label: 'Do you want to give an additional contact?', type: 'radio', required: true, options: YES_NO },
   { path: 'extra.title', label: 'Title', maxlength: 10, width: 'quarter', show: extraOn, datalist: ['Mr', 'Mrs', 'Miss', 'Ms', 'Mx', 'Dr'] },
-  { path: 'extra.fullName', label: 'Full name', required: true, maxlength: 50, width: 'half', show: extraOn },
+  { path: 'extra.fullName', label: 'Full name', required: true, maxlength: 50, width: 'half', show: extraOn, autocapitalize: 'words' },
   { path: 'extra.relationship', label: 'Relationship to cadet', required: true, maxlength: 30, width: 'quarter', show: extraOn },
   { path: 'extra.sameAddress', label: 'Same address as the cadet', type: 'checkbox', show: extraOn },
   ...addressFields('extra', extraSeparate),

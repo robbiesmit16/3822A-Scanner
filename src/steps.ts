@@ -34,6 +34,7 @@ export const cadetFields: Field<FormData>[] = [
   },
   {
     path: 'cadet.surname',
+    autocapitalize: 'words',
     label: 'Surname',
     hint: 'Legal name, as on official documents',
     required: true,
@@ -43,6 +44,7 @@ export const cadetFields: Field<FormData>[] = [
   },
   {
     path: 'cadet.forenames',
+    autocapitalize: 'words',
     label: 'Forename(s)',
     hint: 'Legal names, as on official documents',
     required: true,
@@ -52,7 +54,7 @@ export const cadetFields: Field<FormData>[] = [
   {
     path: 'cadet.dob',
     label: 'Date of birth',
-    type: 'date',
+    type: 'dateparts',
     required: true,
     width: 'half',
     validate: (v) => {
@@ -100,6 +102,7 @@ export const cadetFields: Field<FormData>[] = [
 export const contactFields: Field<FormData>[] = [
   {
     path: 'contacts.nokName',
+    autocapitalize: 'words',
     label: 'Next of kin – full name',
     required: true,
     maxlength: 40,
