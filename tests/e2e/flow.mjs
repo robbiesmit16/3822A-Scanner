@@ -58,7 +58,7 @@ try {
   await fill('contacts.nokRelationship', 'Mother');
   await fill('contacts.homeAddress', '1 Example Street\nDouglas\nIM1 1AA');
   await fill('contacts.mobilePhone', '07624 000000');
-  await fill('contacts.email', 'jo@example.com');
+  // Email left blank on purpose: it is optional.
   await next();
 
   await fill('medical.nhsNumber', '943 476 5919');

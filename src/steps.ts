@@ -146,7 +146,6 @@ export const contactFields: Field[] = [
     path: 'contacts.email',
     label: 'Email',
     type: 'email',
-    required: true,
     maxlength: 80,
     autocomplete: 'email',
     validate: (v) => (EMAIL.test(v) ? null : 'Enter an email address in the correct format, like name@example.com'),
