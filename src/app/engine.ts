@@ -221,7 +221,9 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
   function renderSend(): string {
     const share = canShareFiles()
       ? `<li><button type="button" class="button" data-action="share">Share PDF to your email app</button>
-          <p class="hint">Choose your email app, then send it to <strong>${esc(CONFIG.inbox)}</strong>.</p></li>`
+          <p class="hint">Choose your email app, then send it to <strong>${esc(CONFIG.inbox)}</strong>. The address is copied for
+          you to paste into “To”.</p>
+          <p id="share-message" role="status" tabindex="-1" hidden></p></li>`
       : '';
     return `
       <h1 tabindex="-1">Send the form to the squadron</h1>
@@ -231,7 +233,8 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
         <li><a class="button${share ? ' button-secondary' : ''}" href="${pdfUrl}" download="${esc(pack.filename(data))}" data-action="download">Download the PDF</a>
           <p class="hint">Open it to check it looks right.</p></li>
         <li><a class="button button-secondary" href="${mailto()}">Open a new email to the squadron</a>
-          <p class="hint">Then <strong>attach the PDF you downloaded</strong> and send. If the button doesn’t work,
+          <p class="hint">The address and subject are filled in. Then <strong>attach the PDF you downloaded</strong> (tap the
+          paperclip and look in Downloads) and send. If the button doesn’t work,
           email <strong>${esc(CONFIG.inbox)}</strong>
           <button type="button" class="link-button" data-action="copy-address">copy address</button>.</p></li>
       </ol>
@@ -527,6 +530,9 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
   }
 
   function canShareFiles(): boolean {
+    // Samsung Internet says it can share PDFs, then silently does nothing (images work, PDFs
+    // don't), so its users get the download + email route instead.
+    if (/SamsungBrowser/i.test(navigator.userAgent)) return false;
     try {
       const probe = new File([new Uint8Array(1)], 'probe.pdf', { type: 'application/pdf' });
       return typeof navigator.canShare === 'function' && navigator.canShare({ files: [probe] });
@@ -537,11 +543,30 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
 
   async function sharePdf(): Promise<void> {
     if (!pdfBytes) return;
+    const msg = app.querySelector<HTMLElement>('#share-message');
     const file = new File([pdfBytes as BlobPart], pack.filename(data), { type: 'application/pdf' });
+    // Put the squadron address on the clipboard so it can be pasted into "To".
+    // Not awaited: share() must be called straight away, while it still counts as the tap.
+    const copied = navigator.clipboard?.writeText(CONFIG.inbox).then(
+      () => true,
+      () => false,
+    );
     try {
       await navigator.share({ files: [file], title: pack.subject(data), text: `Please send to ${CONFIG.inbox}` });
+      if (msg && (await copied)) {
+        msg.className = 'notice';
+        msg.textContent = `The squadron address (${CONFIG.inbox}) was copied, so you can paste it into “To”.`;
+        msg.hidden = false;
+      }
     } catch (err) {
-      if ((err as DOMException).name !== 'AbortError') console.error(err);
+      if ((err as DOMException).name === 'AbortError') return; // the parent closed the share menu
+      console.error(err);
+      if (msg) {
+        msg.className = 'notice notice-warning';
+        msg.textContent = 'Sharing didn’t work in this browser. Use “Download the PDF” below, then “Open a new email to the squadron” and attach it.';
+        msg.hidden = false;
+        msg.focus();
+      }
     }
   }
 

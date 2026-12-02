@@ -561,3 +561,7 @@ details.form-text summary {
 [hidden] {
   display: none !important;
 }
+
+.panel strong {
+  overflow-wrap: anywhere;
+}
