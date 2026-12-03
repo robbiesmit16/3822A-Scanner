@@ -57,16 +57,15 @@ const joining = (d: D) => d.mode === 'joining';
 // Fields
 // ---------------------------------------------------------------------------
 
+/** Address questions. Area and county aren't asked: the forms are for Isle of Man addresses. */
 function addressFields(prefix: string, show?: (d: D) => boolean, who = ''): F[] {
   const p = `${prefix}.address`;
   return [
     { path: `${p}.property`, label: `${who}Property name or number`, required: true, maxlength: 40, width: 'half', show, autocapitalize: 'words' },
     { path: `${p}.street`, label: 'Street', autocapitalize: 'words', required: true, maxlength: 50, width: 'half', show, autocomplete: 'address-line1' },
-    { path: `${p}.area`, label: 'Area', autocapitalize: 'words', maxlength: 40, width: 'half', show, autocomplete: 'address-line2' },
     { path: `${p}.town`, label: 'Town', autocapitalize: 'words', required: true, maxlength: 40, width: 'half', show, autocomplete: 'address-level2' },
-    { path: `${p}.county`, label: 'County', maxlength: 40, width: 'half', show },
-    { path: `${p}.postcode`, label: 'Postcode', required: true, maxlength: 10, width: 'quarter', uppercase: true, show, autocomplete: 'postal-code', validate: postcode },
-    { path: `${p}.country`, label: 'Country', required: true, maxlength: 30, width: 'quarter', show },
+    { path: `${p}.postcode`, label: 'Postcode', required: true, maxlength: 10, width: 'half', uppercase: true, show, autocomplete: 'postal-code', validate: postcode },
+    { path: `${p}.country`, label: 'Country', required: true, maxlength: 30, width: 'half', show },
   ];
 }
 

@@ -12,7 +12,7 @@ export function sample3822(opts: { mode?: 'joining' | 'health'; conditions?: num
   c.pronoun = 'they';
   c.ethnicity = 'mixed_wa';
   c.externalAgency = 'no';
-  c.address = { property: '1', street: 'Example Street', area: 'Onchan', town: 'Douglas', county: 'Isle of Man', country: 'Isle of Man', postcode: 'im1 1aa' };
+  c.address = { property: '1', street: 'Example Street', area: '', town: 'Douglas', county: '', country: 'Isle of Man', postcode: 'im1 1aa' };
   c.mobile = '07624 000001';
   c.home = '01624 000000';
   c.email1 = 'alex@example.com';
@@ -27,7 +27,7 @@ export function sample3822(opts: { mode?: 'joining' | 'health'; conditions?: num
     fullName: 'Chris Example',
     relationship: 'Grandfather',
     sameAddress: false,
-    address: { property: 'Rose Cottage', street: 'Hill Road', area: '', town: 'Ramsey', county: 'Isle of Man', country: 'Isle of Man', postcode: 'IM8 1AB' },
+    address: { property: 'Rose Cottage', street: 'Hill Road', area: '', town: 'Ramsey', county: '', country: 'Isle of Man', postcode: 'IM8 1AB' },
     mobile: '07700 900000',
     home: '',
     email1: 'chris@example.com',

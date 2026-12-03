@@ -268,7 +268,7 @@ export const CONDITIONS_PER_3822H = 2;
 // ---------------------------------------------------------------------------
 
 export function emptyAddress(): Address {
-  return { property: '', street: '', area: '', town: '', county: '', country: 'United Kingdom', postcode: '' };
+  return { property: '', street: '', area: '', town: '', county: '', country: 'Isle of Man', postcode: '' };
 }
 
 function emptyContact(): Contact {
