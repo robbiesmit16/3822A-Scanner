@@ -20,6 +20,15 @@
       "onChange": "TG Form 23 is redrawn in src/pdf/tg23.ts. Compare the wording and layout of the new form, update TEXT and TG23_VERSION, replace the file and update the hash."
     },
     {
+      "name": "TG Form 22",
+      "version": "3.0",
+      "url": null,
+      "path": "forms/source/TG_Form_022.docx",
+      "expect": "docx",
+      "sha256": "fb13f63a2ad37c343fb025c8ddc72c7474008cd2667d9b951839390e081fb87e",
+      "onChange": "TG Form 22 is redrawn in src/pdf/tg22.ts. Compare the wording and layout of the new form, update TEXT and TG22_VERSION (src/tg22/model.ts), replace the file and update the hash, then run `npm run sample:tg22` and check the PDF."
+    },
+    {
       "name": "RAFAC Form 3822A",
       "version": "13.0",
       "url": null,

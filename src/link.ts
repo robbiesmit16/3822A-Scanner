@@ -10,14 +10,16 @@ const copy = document.getElementById('link-copy') as HTMLButtonElement;
 
 const activityFields = document.getElementById('activity-fields')!;
 const chosen = () => (form.querySelector('input[name=form]:checked') as HTMLInputElement).value;
+/** Activity forms (cadet TG 21, staff TG 22) carry the activity details in the link. */
+const withActivity = () => chosen() === 'tg21' || chosen() === 'tg22';
 form.addEventListener('change', () => {
-  activityFields.hidden = chosen() !== 'tg21';
+  activityFields.hidden = !withActivity();
   result.hidden = true;
 });
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (chosen() !== 'tg21') {
+  if (!withActivity()) {
     error.hidden = true;
     showLink(new URLSearchParams({ form: chosen() }));
     return;
@@ -35,7 +37,7 @@ form.addEventListener('submit', (e) => {
     result.hidden = true;
     return;
   }
-  showLink(new URLSearchParams({ form: 'tg21', activity, location: location_, from, to }));
+  showLink(new URLSearchParams({ form: chosen(), activity, location: location_, from, to }));
 });
 
 function showLink(params: URLSearchParams): void {

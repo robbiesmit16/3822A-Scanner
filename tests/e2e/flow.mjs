@@ -54,10 +54,11 @@ async function sign(who, forename, surname) {
 let pdfPath;
 let mailto;
 let pdf3822;
+let pdfTg22;
 try {
   // The chooser shows when there's nothing in the link.
   await page.goto(BASE);
-  if ((await page.locator('a.choice').count()) !== 3) problems.push('chooser should offer three forms');
+  if ((await page.locator('a.choice').count()) !== 4) problems.push('chooser should offer four forms');
   await shot('00-chooser');
 
   const q = new URLSearchParams({ activity: 'Annual Camp 2027', location: 'RAF Valley', from: '2027-07-10', to: '2027-07-17' });
@@ -229,6 +230,48 @@ try {
   problems.push(`3822 step failed: ${err.message.split('\n')[0]}`);
 }
 
-console.log(JSON.stringify({ pdf: pdfPath, pdf3822, mailto, problems, external }, null, 2));
+// ---------------------------------------------------------------------------
+// TG Form 22: a member of staff opens a staff activity link.
+// ---------------------------------------------------------------------------
+try {
+  const q = new URLSearchParams({ form: 'tg22', activity: 'Annual Camp 2027', location: 'RAF Valley', from: '2027-07-10', to: '2027-07-17' });
+  await page.goto(`${BASE}?${q}`);
+  if ((await heading()) !== 'Staff activity form') problems.push(`tg22: unexpected start ${await heading()}`);
+  await next();
+  await fill('staff.rank', 'Fg Off');
+  await fill('staff.surname', 'Example');
+  await fill('staff.forenames', 'Morgan');
+  await fillDate('staff.dob', '1985-03-14');
+  await fill('staff.gender', 'Female');
+  await fill('staff.religiousNeeds', 'None');
+  await fill('staff.dietary', 'None');
+  if ((await page.inputValue('[data-path="staff.unit"]')) !== '440 (1st Manx) Sqn') problems.push('tg22: unit not pre-filled');
+  await next();
+  await fill('contacts.nokName', 'Sam Example');
+  await fill('contacts.nokRelationship', 'Spouse');
+  await fill('contacts.homeAddress', '1 Example Street\nDouglas\nIM1 1AA');
+  await fill('contacts.mobilePhone', '07624 000000');
+  await next();
+  if ((await heading()) !== 'Your doctor') problems.push(`tg22: expected doctor step, got ${await heading()}`);
+  await page.selectOption('[data-path="medical.practice"]', 'kensington');
+  await page.waitForFunction(() => document.querySelector('[data-path="medical.surgery"]')?.value === 'Kensington Health Centre');
+  await next();
+  await check('hasConditions', 'no');
+  await next();
+  await sign('staff', 'Morgan', 'Example');
+  await next();
+  await page.waitForSelector('h1:text-is("Check your answers")', { timeout: 10000 });
+  await shot('tg22-review');
+  await next();
+  await page.waitForSelector('text=Your PDF is ready', { timeout: 15000 });
+  const [d22] = await Promise.all([page.waitForEvent('download'), page.click('[data-action=download]')]);
+  pdfTg22 = `${OUT}/${d22.suggestedFilename()}`;
+  await d22.saveAs(pdfTg22);
+} catch (err) {
+  await shot('failure-tg22').catch(() => {});
+  problems.push(`tg22 step failed: ${err.message.split('\n')[0]}`);
+}
+
+console.log(JSON.stringify({ pdf: pdfPath, pdf3822, pdfTg22, mailto, problems, external }, null, 2));
 await browser.close();
 if (problems.length || external.length) process.exit(1);

@@ -1,5 +1,5 @@
 import { PDFDocument, PDFImage, PDFPage } from 'pdf-lib';
-import { Condition, FormData, MAX_MEDICATIONS, cadetSignsOwnForm, ukDate } from '../model';
+import { Condition, MAX_MEDICATIONS, Signature, ukDate } from '../model';
 import { BLACK, Rect, drawFitted, wrap } from './text';
 import { Fonts, drawSignature } from './tg21';
 
@@ -44,15 +44,16 @@ const TEXT = {
   footer: 'OFFICIAL-SENSITIVE– PERSONAL DATA (When Completed)',
 } as const;
 
-const PAGE_W = 595.28;
-const PAGE_H = 841.89;
-const X0 = 36;
-const X1 = PAGE_W - 36;
-const W = X1 - X0;
-const PAD = 3;
-const LABEL = 9;
+export const PAGE_W = 595.28;
+export const PAGE_H = 841.89;
+export const X0 = 36;
+export const X1 = PAGE_W - 36;
+export const W = X1 - X0;
+export const PAD = 3;
+export const LABEL = 9;
 
-class Pen {
+/** Drawing helpers shared by the forms that are redrawn from Word documents (TG 22, TG 23). */
+export class Pen {
   y: number;
   constructor(
     readonly page: PDFPage,
@@ -123,12 +124,21 @@ class Pen {
   }
 }
 
+/** The person the health declaration is about. */
+export interface Tg23Person {
+  surname: string;
+  forenames: string;
+  dob: string;
+  gender: string;
+}
+
 export function drawTg23Page(
   doc: PDFDocument,
-  data: FormData,
+  person: Tg23Person,
   condition: Condition,
   fonts: Fonts,
   signature: PDFImage | null,
+  signer: { sig: Signature | null; adult: boolean },
 ): PDFPage {
   const page = doc.addPage([PAGE_W, PAGE_H]);
   const p = new Pen(page, fonts);
@@ -147,10 +157,10 @@ export function drawTg23Page(
   {
     const h = 30;
     const cols: [string, number, string][] = [
-      ['Surname', 185, data.cadet.surname.toUpperCase()],
-      ['Forename(s)', 175, data.cadet.forenames],
-      ['Date of Birth', 90, ukDate(data.cadet.dob)],
-      ['Gender', W - 450, data.cadet.gender],
+      ['Surname', 185, person.surname.toUpperCase()],
+      ['Forename(s)', 175, person.forenames],
+      ['Date of Birth', 90, ukDate(person.dob)],
+      ['Gender', W - 450, person.gender],
     ];
     p.box(X0, p.y, W, h, 1);
     let x = X0;
@@ -274,8 +284,7 @@ export function drawTg23Page(
     const half = W / 2;
     p.hline(X0, colTop, W);
     p.vline(X0 + half, colTop, colH);
-    const sig = data.signature;
-    const adult = sig ? cadetSignsOwnForm(data.cadet.dob, sig.date) : false;
+    const { sig, adult } = signer;
 
     const column = (x: number, heading: string, nameLabel: readonly string[], active: boolean) => {
       const cw = half - PAD * 2;

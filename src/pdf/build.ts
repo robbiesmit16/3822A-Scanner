@@ -1,7 +1,7 @@
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, rgb } from 'pdf-lib';
 import { CONFIG } from '../config';
-import { FormData, ukDate } from '../model';
+import { FormData, cadetSignsOwnForm, ukDate } from '../model';
 import { fillTg21 } from './tg21';
 import { drawTg23Page } from './tg23';
 
@@ -26,7 +26,8 @@ export async function buildSubmission(data: FormData, assets: Assets, now = new 
 
   const [tg21] = doc.getPages();
   fillTg21(doc, tg21, data, fonts, signature);
-  for (const condition of data.conditions) drawTg23Page(doc, data, condition, fonts, signature);
+  const signer = { sig: data.signature, adult: data.signature ? cadetSignsOwnForm(data.cadet.dob, data.signature.date) : false };
+  for (const condition of data.conditions) drawTg23Page(doc, data.cadet, condition, fonts, signature, signer);
 
   // Completion stamp on every page.
   const stamp =
@@ -51,10 +52,10 @@ export async function buildSubmission(data: FormData, assets: Assets, now = new 
   return doc.save();
 }
 
-function isoLocal(d: Date): string {
+export function isoLocal(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function hhmm(d: Date): string {
+export function hhmm(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }

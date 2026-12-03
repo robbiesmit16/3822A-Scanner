@@ -5,9 +5,12 @@ import { Field } from './ui/fields';
 const PHONE = /^\+?[\d\s()-]{7,20}$/;
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** The parts shared by the cadet (TG 21) and staff (TG 22) activity forms. */
+export type Common = Pick<FormData, 'activity' | 'contacts' | 'medical' | 'conditions'>;
+
 export const phone = (v: string) => (PHONE.test(v) ? null : 'Enter a valid phone number, like 07624 123456');
 
-export function activityFields(locked: boolean): Field<FormData>[] {
+export function activityFields(locked: boolean): Field<Common>[] {
   return [
     { path: 'activity.name', label: 'Activity', required: true, maxlength: 60, readonly: locked },
     { path: 'activity.location', label: 'Location', required: true, maxlength: 50, readonly: locked },
@@ -100,7 +103,7 @@ export const cadetFields: Field<FormData>[] = [
   },
 ];
 
-export const contactFields: Field<FormData>[] = [
+export const contactFields: Field<Common>[] = [
   {
     path: 'contacts.nokName',
     autocapitalize: 'words',
@@ -165,12 +168,13 @@ export const contactFields: Field<FormData>[] = [
 ];
 
 /** The doctor step. Picking an Isle of Man practice fills in its details (see choosePractice). */
-export function doctorFields(d: FormData): Field<FormData>[] {
+/** `you`: worded for staff filling in their own form. */
+export function doctorFields(d: Common, you = false): Field<Common>[] {
   const practice = GP_PRACTICES.find((p) => p.id === d.medical.practice);
   return [
     {
       path: 'medical.practice',
-      label: 'Choose the cadet’s GP practice',
+      label: you ? 'Choose your GP practice' : 'Choose the cadet’s GP practice',
       hint: 'This fills in the practice’s details for you. Choose “Other” if it isn’t listed, or to type them in yourself.',
       type: 'select',
       options: [
@@ -230,10 +234,10 @@ export const fsmFields: Field<FormData>[] = [
   },
 ];
 
-export function conditionFields(i: number, d: FormData): Field<FormData>[] {
+export function conditionFields(i: number, d: Common, you = false): Field<Common>[] {
   const c = d.conditions[i];
   const base = `conditions.${i}`;
-  const fields: Field<FormData>[] = [
+  const fields: Field<Common>[] = [
     {
       path: `${base}.condition`,
       label: 'Condition',
@@ -253,7 +257,7 @@ export function conditionFields(i: number, d: FormData): Field<FormData>[] {
   fields.push(
     {
       path: `${base}.affectedRoutine`,
-      label: 'How is the cadet affected during normal routine activities?',
+      label: you ? 'How are you affected during normal routine activities?' : 'How is the cadet affected during normal routine activities?',
       type: 'textarea',
       required: true,
       maxlength: 450,
@@ -261,7 +265,7 @@ export function conditionFields(i: number, d: FormData): Field<FormData>[] {
     },
     {
       path: `${base}.affectedStrenuous`,
-      label: 'How is the cadet affected during strenuous activities?',
+      label: you ? 'How are you affected during strenuous activities?' : 'How is the cadet affected during strenuous activities?',
       type: 'textarea',
       required: true,
       maxlength: 450,
@@ -298,7 +302,7 @@ export function conditionFields(i: number, d: FormData): Field<FormData>[] {
 }
 
 /** Cross-field checks for a condition that per-field validation cannot express. */
-export function conditionExtraErrors(i: number, d: FormData): Map<string, string> {
+export function conditionExtraErrors(i: number, d: Common): Map<string, string> {
   const errors = new Map<string, string>();
   d.conditions[i].medications.forEach((m, j) => {
     if (m.name.trim() && !m.dosage.trim()) errors.set(`conditions.${i}.medications.${j}.dosage`, `Enter the dosage and frequency for ${m.name.trim()}`);
@@ -308,7 +312,7 @@ export function conditionExtraErrors(i: number, d: FormData): Map<string, string
   return errors;
 }
 
-export function contactExtraErrors(d: FormData): Map<string, string> {
+export function contactExtraErrors(d: Common): Map<string, string> {
   const errors = new Map<string, string>();
   if (!d.contacts.homePhone.trim() && !d.contacts.mobilePhone.trim()) {
     errors.set('contacts.mobilePhone', 'Enter at least one phone number');
@@ -320,7 +324,7 @@ export function contactExtraErrors(d: FormData): Map<string, string> {
  * Fill in the practice's name, address and phone when one is picked from the list. Details the
  * parent typed themselves are only replaced when a listed practice is chosen.
  */
-export function choosePractice(d: FormData): boolean {
+export function choosePractice(d: Common): boolean {
   const m = d.medical;
   const p = GP_PRACTICES.find((x) => x.id === m.practice);
   if (p) {

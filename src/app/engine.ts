@@ -11,7 +11,8 @@ import { SignatureField } from '../ui/signature';
  * All state lives in memory only. Nothing is written to storage or sent anywhere.
  */
 
-export type SignerId = 'parent' | 'cadet';
+/** parent / cadet for cadet forms; staff for the staff member filling in their own form. */
+export type SignerId = 'parent' | 'cadet' | 'staff';
 
 export interface SignerSpec {
   id: SignerId;
@@ -100,6 +101,7 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
   const sigUi: Record<SignerId, SignerUi> = {
     parent: { agreed: false, forename: '', surname: '' },
     cadet: { agreed: false, forename: '', surname: '' },
+    staff: { agreed: false, forename: '', surname: '' },
   };
   const previews: Partial<Record<SignerId, string>> = {};
   const pads: Partial<Record<SignerId, SignatureField>> = {};
@@ -174,8 +176,8 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
           <div class="declaration">${s.declaration}</div>
           ${fields([
             { path: `sig.${s.id}.agreed`, label: 'I have read and agree to the declaration above', type: 'checkbox', required: true, ui: true },
-            { path: `sig.${s.id}.forename`, label: 'Forename', required: true, maxlength: 30, width: 'half', ui: true, autocomplete: s.id === 'parent' ? 'given-name' : 'off', autocapitalize: 'words' },
-            { path: `sig.${s.id}.surname`, label: 'Surname', required: true, maxlength: 30, width: 'half', ui: true, autocomplete: s.id === 'parent' ? 'family-name' : 'off', autocapitalize: 'words' },
+            { path: `sig.${s.id}.forename`, label: 'Forename', required: true, maxlength: 30, width: 'half', ui: true, autocomplete: s.id === 'cadet' ? 'off' : 'given-name', autocapitalize: 'words' },
+            { path: `sig.${s.id}.surname`, label: 'Surname', required: true, maxlength: 30, width: 'half', ui: true, autocomplete: s.id === 'cadet' ? 'off' : 'family-name', autocapitalize: 'words' },
           ])}
           <div class="field${sigErr ? ' field-error' : ''}" id="f-sig-${s.id}-pad">
             <p class="label">Signature</p>
@@ -485,8 +487,7 @@ export function startEngine<D, A>(pack: Pack<D, A>, app: HTMLElement): void {
     const had = Object.keys(sigs).length > 0;
     for (const id of Object.keys(sigs) as SignerId[]) clearSignature(id);
     if (had) {
-      sigUi.parent.agreed = false;
-      sigUi.cadet.agreed = false;
+      for (const ui of Object.values(sigUi)) ui.agreed = false;
       resignNotice = true;
     }
   }
